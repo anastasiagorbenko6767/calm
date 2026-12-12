@@ -11,6 +11,7 @@ import quizzes from "../src/data/quizzes.js";
 import { computeResult, validAnswers } from "../src/lib/scoring.js";
 import { sendMail } from "./mail.js";
 import { askQualm, qualmStatus } from "./qualm.js";
+import { createForum } from "./forum.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3001;
@@ -55,6 +56,14 @@ db.exec(`
     purpose    TEXT    NOT NULL,              -- verify | reset
     expires_at TEXT    NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS chat_conversations (
+    account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+    id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    messages TEXT NOT NULL,
+    PRIMARY KEY (account_id, id)
+  );
 `);
 
 // Миграции для баз, созданных раньше
@@ -74,15 +83,8 @@ const q = {
     `SELECT id, quiz_slug AS slug, answers, score, max_score AS maxScore, level, created_at AS createdAt, details
      FROM results WHERE account_id = ? ORDER BY created_at DESC, id DESC LIMIT 500`
   ),
-  listByAnon: db.prepare(
-    `SELECT id, quiz_slug AS slug, answers, score, max_score AS maxScore, level, created_at AS createdAt, details
-     FROM results WHERE user_id = ? AND account_id IS NULL ORDER BY created_at DESC, id DESC LIMIT 200`
-  ),
   deleteOneAccount: db.prepare(`DELETE FROM results WHERE id = ? AND account_id = ?`),
-  deleteOneAnon: db.prepare(`DELETE FROM results WHERE id = ? AND user_id = ? AND account_id IS NULL`),
   deleteAllAccount: db.prepare(`DELETE FROM results WHERE account_id = ?`),
-  deleteAllAnon: db.prepare(`DELETE FROM results WHERE user_id = ? AND account_id IS NULL`),
-  claim: db.prepare(`UPDATE results SET account_id = ? WHERE user_id = ? AND account_id IS NULL`),
 
   accountByEmail: db.prepare(`SELECT * FROM accounts WHERE email = ?`),
   accountById: db.prepare(`SELECT * FROM accounts WHERE id = ?`),
@@ -172,11 +174,6 @@ function startSession(res, accountId) {
   });
 }
 
-function claimAnonymousResults(req, accountId) {
-  const anon = req.get("x-user-id");
-  if (anon && UUID.test(anon)) q.claim.run(accountId, anon);
-}
-
 async function sendLink(account, purpose) {
   const token = newToken();
   q.deleteTokensOf.run(account.id, purpose);
@@ -233,12 +230,10 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
-// Определяем, кто делает запрос: вошедший пользователь или аноним
+// Определяем аккаунт по серверной сессии.
 function identify(req, res, next) {
   const token = readCookie(req, "calm_session");
   req.account = token ? q.sessionAccount.get(sha(token), nowIso()) || null : null;
-  const anon = req.get("x-user-id");
-  req.userId = anon && UUID.test(anon) ? anon : null;
   req.sessionHash = token ? sha(token) : null;
   next();
 }
@@ -248,6 +243,15 @@ function requireAccount(req, res, next) {
   if (!req.account) return res.status(401).json({ error: "Нужно войти в профиль" });
   next();
 }
+
+app.use("/api/forum", createForum(db, requireAccount, (req, res, next) => {
+  const key = `forum|${req.account.id}`;
+  if (isLimited(key, 10, 60_000)) {
+    return res.status(429).json({ error: "Слишком много публикаций. Попробуйте через минуту." });
+  }
+  registerHit(key, 60_000);
+  next();
+}));
 
 // ---------- аккаунты ----------
 app.post("/api/auth/register", async (req, res) => {
@@ -265,7 +269,6 @@ app.post("/api/auth/register", async (req, res) => {
   const info = q.insertAccount.run(email, name, await hashPassword(password), nowIso());
   const account = q.accountById.get(info.lastInsertRowid);
   startSession(res, account.id);
-  claimAnonymousResults(req, account.id);
   sendLink(account, "verify").catch((e) => console.error("mail error:", e.message));
   res.status(201).json({ user: publicUser(account) });
 });
@@ -286,13 +289,12 @@ app.post("/api/auth/login", async (req, res) => {
   hits.delete(key);
   q.purgeSessions.run(nowIso());
   startSession(res, account.id);
-  claimAnonymousResults(req, account.id);
   res.json({ user: publicUser(account) });
 });
 
 app.post("/api/auth/logout", (req, res) => {
   if (req.sessionHash) q.deleteSession.run(req.sessionHash);
-  res.clearCookie("calm_session", { path: "/" });
+  res.clearCookie("calm_session", { path: "/", sameSite: COOKIE_SECURE ? "none" : "lax", secure: COOKIE_SECURE, httpOnly: true });
   res.status(204).end();
 });
 
@@ -372,12 +374,7 @@ app.delete("/api/auth/account", requireAccount, async (req, res) => {
 });
 
 // ---------- результаты тестов ----------
-function requireIdentity(req, res, next) {
-  if (!req.account && !req.userId) return res.status(400).json({ error: "bad user id" });
-  next();
-}
-
-app.post("/api/results", requireIdentity, (req, res) => {
+app.post("/api/results", requireAccount, (req, res) => {
   const { slug, answers } = req.body || {};
   const quiz = quizzes.find((x) => x.slug === slug);
   if (!quiz || !validAnswers(quiz, answers)) return res.status(400).json({ error: "bad data" });
@@ -387,29 +384,28 @@ app.post("/api/results", requireIdentity, (req, res) => {
   const createdAt = nowIso();
   const details = scales ? JSON.stringify(scales.map(({ id, title, percent }) => ({ id, title, percent }))) : null;
   const info = q.insertResult.run(
-    req.userId || "account", req.account ? req.account.id : null,
+    "account", req.account.id,
     slug, JSON.stringify(answers), score, maxScore, level.title, createdAt, details
   );
   res.status(201).json({ id: info.lastInsertRowid, slug, score, maxScore, level: level.title, createdAt });
 });
 
-app.get("/api/results", requireIdentity, (req, res) => {
-  const rows = req.account ? q.listByAccount.all(req.account.id) : q.listByAnon.all(req.userId);
+app.get("/api/results", requireAccount, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const rows = q.listByAccount.all(req.account.id);
   res.json(
     rows.map((r) => ({ ...r, answers: JSON.parse(r.answers), details: r.details ? JSON.parse(r.details) : null }))
   );
 });
 
-app.delete("/api/results/:id", requireIdentity, (req, res) => {
+app.delete("/api/results/:id", requireAccount, (req, res) => {
   const id = Number(req.params.id);
-  if (req.account) q.deleteOneAccount.run(id, req.account.id);
-  else q.deleteOneAnon.run(id, req.userId);
+  q.deleteOneAccount.run(id, req.account.id);
   res.status(204).end();
 });
 
-app.delete("/api/results", requireIdentity, (req, res) => {
-  if (req.account) q.deleteAllAccount.run(req.account.id);
-  else q.deleteAllAnon.run(req.userId);
+app.delete("/api/results", requireAccount, (req, res) => {
+  q.deleteAllAccount.run(req.account.id);
   res.status(204).end();
 });
 
@@ -417,11 +413,40 @@ app.delete("/api/results", requireIdentity, (req, res) => {
 app.get("/api/chat/status", (_req, res) => {
   res.json(qualmStatus());
 });
-app.post("/api/chat", async (req, res) => {
+const listChats = db.prepare("SELECT id, title, created_at AS createdAt, messages FROM chat_conversations WHERE account_id = ? ORDER BY created_at DESC");
+const findChat = db.prepare("SELECT title, created_at AS createdAt, messages FROM chat_conversations WHERE account_id = ? AND id = ?");
+const insertChat = db.prepare("INSERT OR IGNORE INTO chat_conversations (account_id, id, title, created_at, messages) VALUES (?, ?, ?, ?, ?)");
+const updateChat = db.prepare("UPDATE chat_conversations SET messages = ? WHERE account_id = ? AND id = ? AND messages = ?");
+const deleteChat = db.prepare("DELETE FROM chat_conversations WHERE account_id = ? AND id = ?");
+const unpackChat = (row) => ({ ...row, messages: JSON.parse(row.messages) });
+
+function requireChatAccount(req, res, next) {
+  const expected = req.method === "POST" ? req.body?.accountId : Number(req.query.accountId);
+  if (expected !== req.account.id) return res.status(403).json({ error: "Аккаунт изменился. Откройте чат заново." });
+  res.set("Cache-Control", "no-store");
+  next();
+}
+
+app.get("/api/chat/conversations", requireAccount, requireChatAccount, (req, res) => {
+  res.json(listChats.all(req.account.id).map(unpackChat));
+});
+
+app.delete("/api/chat/conversations/:id", requireAccount, requireChatAccount, (req, res) => {
+  deleteChat.run(req.account.id, req.params.id);
+  res.status(204).end();
+});
+
+app.post("/api/chat", requireAccount, requireChatAccount, async (req, res) => {
   const message = String(req.body?.message || "").trim();
   if (!message) return res.status(400).json({ error: "пустое сообщение" });
   if (message.length > 2000) return res.status(400).json({ error: "сообщение слишком длинное" });
-  const history = Array.isArray(req.body?.history) ? req.body.history : [];
+  const { chatId } = req.body;
+  if (typeof chatId !== "string" || !UUID.test(chatId)) {
+    return res.status(400).json({ error: "Откройте чат в обновлённом приложении." });
+  }
+  const accountId = req.account.id;
+  const existing = findChat.get(accountId, chatId);
+  const history = existing ? unpackChat(existing).messages : [];
 
   // Если пользователь вошёл — подгружаем его последние результаты, чтобы Квалм
   // мог их обсуждать по имени. Для анонима — пусто.
@@ -441,7 +466,19 @@ app.post("/api/chat", async (req, res) => {
 
   try {
     const result = await askQualm({ message, history, results });
-    res.json(result);
+    if (!q.sessionAccount.get(req.sessionHash, nowIso())) {
+      return res.status(401).json({ error: "Сессия завершилась. Войдите в профиль." });
+    }
+    const messages = [...history, { role: "user", text: message }, { role: "ai", text: result.reply }];
+    const title = existing?.title ?? message.replace(/\s+/g, " ").trim();
+    const shortTitle = title.length > 40 && !existing ? `${title.slice(0, 40)}…` : title;
+    const createdAt = existing?.createdAt ?? Date.now();
+    const serialized = JSON.stringify(messages);
+    const saved = existing
+      ? updateChat.run(serialized, accountId, chatId, existing.messages)
+      : insertChat.run(accountId, chatId, shortTitle, createdAt, serialized);
+    if (!saved.changes) return res.status(409).json({ error: "Чат уже изменился на другом устройстве. Откройте его заново." });
+    res.json({ mode: result.mode, chat: { id: chatId, title: shortTitle, createdAt, messages } });
   } catch (err) {
     console.error("[chat]", err);
     res.status(500).json({ error: "Квалм пока не может ответить, попробуй ещё раз" });
@@ -449,6 +486,9 @@ app.post("/api/chat", async (req, res) => {
 });
 
 // ---------- прочее ----------
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Маршрут API не найден. Проверьте версию сервера Calm." });
+});
 app.use("/api", (err, req, res, next) => {
   console.error(err);
   res.status(err.status || 500).json({ error: err.status === 400 ? "Некорректный запрос" : "Ошибка сервера" });

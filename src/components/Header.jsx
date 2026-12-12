@@ -38,6 +38,7 @@ export default function Header() {
           <ul className="header_list">
             <li><Link to="/">главная</Link></li>
             <li><Link to="/tests">тесты</Link></li>
+            <li><Link to="/forum">форум</Link></li>
             <li>{user ? <Link to="/profile">профиль</Link> : <Link to="/login">войти</Link>}</li>
             <li ref={subRef} className={openSub ? "has-sub is-open" : "has-sub"}>
               <button

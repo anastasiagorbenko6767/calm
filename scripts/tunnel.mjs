@@ -47,27 +47,54 @@ ${bar}
 `;
 }
 
-async function waitForNgrok() {
-  for (let i = 0; i < 40; i++) {
-    try {
-      const res = await fetch(NGROK_API);
-      if (res.ok) {
-        const j = await res.json();
-        const https = (j.tunnels || []).find((t) => t.public_url?.startsWith("https://"));
-        if (https) return https.public_url;
+async function findTunnel() {
+  try {
+    const res = await fetch(NGROK_API, { signal: AbortSignal.timeout(1000) });
+    if (!res.ok) return null;
+    const { tunnels = [] } = await res.json();
+    return tunnels.find((t) => {
+      if (!t.public_url?.startsWith("https://")) return false;
+      try {
+        const upstream = new URL(t.config?.addr);
+        const publicUrl = new URL(t.public_url);
+        return ["localhost", "127.0.0.1", "[::1]"].includes(upstream.hostname)
+          && Number(upstream.port) === PORT
+          && (!DOMAIN || publicUrl.hostname === DOMAIN);
+      } catch {
+        return false;
       }
-    } catch { /* ngrok ещё не поднялся */ }
+    })?.public_url || null;
+  } catch {
+    return null;
+  }
+}
+
+async function waitForNgrok(child) {
+  for (let i = 0; i < 40; i++) {
+    if (child.exitCode !== null || child.signalCode !== null) {
+      throw new Error("ngrok завершился до открытия туннеля. Причина указана в выводе выше.");
+    }
+    const url = await findTunnel();
+    if (url) return url;
     await sleep(500);
   }
-  throw new Error("ngrok не поднялся за 20 секунд. Проверьте, что ngrok установлен и выполнен authtoken.");
+  throw new Error("За 20 секунд локальный API ngrok на порту 4040 не вернул HTTPS-туннель. Проверьте вывод выше.");
 }
 
 async function main() {
+  const existing = await findTunnel();
+  if (existing) {
+    console.log(`Использую уже запущенный туннель: ${existing}`);
+    await updateEnv(existing);
+    console.log("Оставьте открытым окно, в котором запущен ngrok.");
+    return;
+  }
+
   const args = ["http", String(PORT), "--log=stdout"];
   if (DOMAIN) args.push(`--url=${DOMAIN}`);
   console.log(`→ Запускаю: ngrok ${args.join(" ")}`);
   const child = spawn("ngrok", args, {
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["ignore", "inherit", "inherit"],
     shell: process.platform === "win32",
   });
 
@@ -78,22 +105,15 @@ async function main() {
     process.exit(1);
   });
 
-  // Если ngrok упал с ERR_NGROK_15013 (нет свободного домена),
-  // подсказываем создать dev-домен в кабинете.
-  child.stderr?.on("data", (chunk) => {
-    const s = chunk.toString();
-    if (s.includes("ERR_NGROK_15013")) {
-      console.error("\nERR_NGROK_15013: на вашем аккаунте нет свободного дев-домена.");
-      console.error("Откройте https://dashboard.ngrok.com/domains и создайте бесплатный домен,");
-      console.error("затем перезапустите с переменной NGROK_DOMAIN:");
-      console.error("  $env:NGROK_DOMAIN = \"your-domain.ngrok-free.app\"");
-      console.error("  npm run tunnel\n");
-    }
-  });
-
-  const url = await waitForNgrok();
+  const url = await waitForNgrok(child);
   console.log(banner(url));
+  await updateEnv(url);
 
+  process.on("SIGINT", () => child.kill("SIGINT"));
+  process.on("SIGTERM", () => child.kill("SIGTERM"));
+}
+
+async function updateEnv(url) {
   // Удобство: сразу перезаписываем .env.production с правильным значением.
   const envPath = path.resolve(".env.production");
   const line = `VITE_API_BASE=${url}\n`;
@@ -109,14 +129,9 @@ async function main() {
     console.warn(".env.production не записан автоматически:", e.message);
   }
 
-  // Оставляем ngrok жить, пока пользователь не нажмёт Ctrl+C.
-  child.stdout?.on("data", () => {});
-  child.stderr?.on("data", () => {});
-  process.on("SIGINT", () => child.kill("SIGINT"));
-  process.on("SIGTERM", () => child.kill("SIGTERM"));
 }
 
 main().catch((err) => {
-  console.error(err);
+  console.error(err.message);
   process.exit(1);
 });

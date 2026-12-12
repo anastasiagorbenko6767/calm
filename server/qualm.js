@@ -40,9 +40,16 @@ const SCALES_PRIMER = `Шкалы, с которыми ты знаком:
 - CBI (выгорание): 0-24 низкое, 25-49 среднее, 50-74 высокое, 75-100 тяжёлое.
 - Self-Compassion (самосострадание): 1.0-2.5 низкое, 2.5-3.5 умеренное, 3.5-5.0 высокое.`;
 
+import { createGigaChat } from "./gigachat.js";
+
 const LLM_API_URL = process.env.LLM_API_URL || "https://api.groq.com/openai/v1/chat/completions";
 const LLM_API_KEY = process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || process.env.LLM_API_KEY || "";
 const LLM_MODEL   = process.env.LLM_MODEL   || "llama-3.3-70b-versatile";
+const GIGACHAT_KEY = process.env.GIGACHAT_AUTH_KEY?.trim();
+const GIGACHAT_MODEL = process.env.GIGACHAT_MODEL || "GigaChat-2";
+const askGigaChat = process.env.QUALM_PROVIDER === "gigachat" && GIGACHAT_KEY
+  ? createGigaChat({ key: GIGACHAT_KEY, scope: process.env.GIGACHAT_SCOPE || undefined, model: GIGACHAT_MODEL })
+  : null;
 
 function formatResults(results) {
   if (!Array.isArray(results) || results.length === 0) return "";
@@ -56,9 +63,9 @@ function formatResults(results) {
 }
 
 // ---------- режим 1: внешний LLM ----------
-async function askLLM(userMessage, history, results) {
+function buildMessages(userMessage, history, results) {
   const sys = SYSTEM_PROMPT + "\n\n" + SCALES_PRIMER + formatResults(results);
-  const messages = [
+  return [
     { role: "system", content: sys },
     ...history.slice(-14).map((m) => ({
       role: m.role === "ai" ? "assistant" : "user",
@@ -66,6 +73,10 @@ async function askLLM(userMessage, history, results) {
     })),
     { role: "user", content: userMessage.slice(0, 2000) },
   ];
+}
+
+async function askLLM(userMessage, history, results) {
+  const messages = buildMessages(userMessage, history, results);
   const res = await fetch(LLM_API_URL, {
     method: "POST",
     headers: {
@@ -238,10 +249,20 @@ function askOffline(userMessage, history) {
 export async function askQualm({ message, history = [], results = [] }) {
   const safeHistory = Array.isArray(history) ? history.slice(-20) : [];
 
+  if (askGigaChat) {
+    try {
+      const reply = sanitize(await askGigaChat(buildMessages(message, safeHistory, [])));
+      if (!reply) throw new Error("Ответ GigaChat пуст после очистки.");
+      return { reply, mode: "llm", provider: "gigachat" };
+    } catch (err) {
+      console.warn("[qualm] GigaChat недоступен:", err.cause?.code || err.message);
+    }
+  }
+
   if (LLM_API_KEY) {
     try {
       const reply = await askLLM(message, safeHistory, results);
-      return { reply, mode: "llm" };
+      return { reply, mode: "llm", provider: "configured-llm" };
     } catch (err) {
       // если LLM упал — не роняем диалог, уходим в offline
       console.warn("[qualm] LLM упал, отвечаю offline:", err.message);
@@ -255,7 +276,7 @@ export async function askQualm({ message, history = [], results = [] }) {
 export function qualmStatus() {
   return {
     name: "Квалм",
-    online: !!LLM_API_KEY,
-    model: LLM_API_KEY ? LLM_MODEL : "offline-rules",
+    online: !!(askGigaChat || LLM_API_KEY),
+    model: askGigaChat ? GIGACHAT_MODEL : LLM_API_KEY ? LLM_MODEL : "offline-rules",
   };
 }

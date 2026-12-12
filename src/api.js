@@ -11,7 +11,7 @@ let memoryId = null;
 const API_BASE = (import.meta.env?.VITE_API_BASE || "").replace(/\/$/, "");
 const url = (path) => `${API_BASE}${path}`;
 
-function makeId() {
+export function makeId() {
   if (crypto.randomUUID) return crypto.randomUUID();
   const b = crypto.getRandomValues(new Uint8Array(16));
   b[6] = (b[6] & 0x0f) | 0x40;
@@ -60,7 +60,11 @@ async function request(method, path, body) {
     err.status = res.status;
     throw err;
   }
-  return res.status === 204 ? null : res.json();
+  if (res.status === 204) return null;
+  if (!res.headers.get("content-type")?.includes("application/json")) {
+    throw new Error("Сервер вернул страницу вместо данных. Проверьте, что запущен обновлённый сервер Calm и адрес API указан верно.");
+  }
+  return res.json();
 }
 
 // результаты тестов
@@ -83,5 +87,12 @@ export const changePassword = (current, next) => request("POST", "/api/auth/pass
 export const deleteAccount = (password) => request("DELETE", "/api/auth/account", { password });
 
 // Квалм — ИИ-помощник
-export const chatAsk = (message, history) => request("POST", "/api/chat", { message, history });
+export const chatAsk = (accountId, chatId, message) => request("POST", "/api/chat", { accountId, chatId, message });
+export const fetchChats = (accountId) => request("GET", `/api/chat/conversations?accountId=${accountId}`);
+export const removeChat = (accountId, id) => request("DELETE", `/api/chat/conversations/${encodeURIComponent(id)}?accountId=${accountId}`);
 export const chatStatus = () => request("GET", "/api/chat/status");
+
+export const fetchTopics = (before) => request("GET", `/api/forum/topics${before ? `?before=${before}` : ""}`);
+export const fetchTopic = (id, after) => request("GET", `/api/forum/topics/${encodeURIComponent(id)}${after ? `?after=${after}` : ""}`);
+export const publishTopic = (title, body) => request("POST", "/api/forum/topics", { title, body });
+export const publishReply = (id, body, parentId) => request("POST", `/api/forum/topics/${encodeURIComponent(id)}/replies`, { body, parentId });

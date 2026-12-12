@@ -21,6 +21,8 @@ export default function Profile() {
 
   const [delPassword, setDelPassword] = useState("");
   const [delError, setDelError] = useState("");
+  const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
 
   if (user === undefined) {
     return (
@@ -30,7 +32,7 @@ export default function Profile() {
     );
   }
 
-  // Гость: приглашение войти и результаты этого браузера
+  // Гость: приглашение войти
   if (user === null) {
     return (
       <Shell title="профиль">
@@ -44,8 +46,6 @@ export default function Profile() {
             </Link>
           </div>
         </div>
-        <h2>Результаты в этом браузере</h2>
-        <History />
       </Shell>
     );
   }
@@ -83,14 +83,22 @@ export default function Profile() {
   }
 
   async function signOut() {
-    await logout().catch(() => {});
-    setUser(null);
-    navigate("/");
+    setLogoutError("");
+    setLoggingOut(true);
+    try {
+      await logout();
+      setUser(null);
+      navigate("/");
+    } catch (err) {
+      setLogoutError(`Не удалось выйти из аккаунта. ${err.message}`);
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   async function removeAccount(e) {
     e.preventDefault();
-    if (!window.confirm("Удалить профиль и все результаты навсегда? Это нельзя отменить.")) return;
+    if (!window.confirm("Удалить профиль, результаты тестов и историю чатов навсегда? Это нельзя отменить.")) return;
     try {
       await deleteAccount(delPassword);
       setUser(null);
@@ -119,9 +127,10 @@ export default function Profile() {
           </>
         )}
         <div className="quiz_actions">
-          <button className="quiz_btn" onClick={signOut}>
+          <button className="quiz_btn" onClick={signOut} disabled={loggingOut}>
             Выйти
           </button>
+          {logoutError && <p role="alert">{logoutError}</p>}
         </div>
       </div>
 

@@ -14,14 +14,17 @@ import Features from "./pages/Features";
 import History from "./pages/History";
 import Relevance from "./pages/Relevance";
 import Chat from "./pages/Chat";
+import Forum from "./pages/Forum";
+import { useAuth } from "./auth";
 
 function Layout() {
   const location = useLocation();
+  const { user } = useAuth();
   return (
     <>
       <ScrollToTop />
       <Header />
-      <div key={location.pathname} className="page-transition">
+      <div key={`${location.pathname}:${user?.id ?? String(user)}`} className="page-transition">
         <Outlet />
       </div>
       <Link
@@ -51,6 +54,8 @@ export default function App() {
         <Route path="/reset" element={<Reset />} />
         <Route path="/verify" element={<Verify />} />
         <Route path="/chat" element={<Chat />} />
+        <Route path="/forum" element={<Forum />} />
+        <Route path="/forum/:id" element={<Forum />} />
         <Route path="/results" element={<Navigate to="/profile" replace />} />
         <Route path="/psychology/features" element={<Features />} />
         <Route path="/psychology/history" element={<History />} />

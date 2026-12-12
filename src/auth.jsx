@@ -8,6 +8,11 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(undefined);
 
   useEffect(() => {
+    // У старой общей истории нет владельца, поэтому её нельзя переносить в профиль.
+    try {
+      localStorage.removeItem("calm_qualm_chats_v1");
+      localStorage.removeItem("calm_qualm_active_v1");
+    } catch { /* Хранилище недоступно. */ }
     fetchMe()
       .then((r) => setUser(r.user))
       .catch(() => setUser(null));

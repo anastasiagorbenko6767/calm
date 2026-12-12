@@ -2,7 +2,12 @@ node_modules
 dist
 server/data.db*
 .env
-.env.production
+.env.*
+!.env.example
+!.env.production.example
+/gigachat-root-ca.crt
+/server/*.db*
+/server/*.sqlite*
 
 # Capacitor
 android/app/build
@@ -13,6 +18,13 @@ android/.idea
 android/app/release
 *.apk
 *.aab
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+/android/app/google-services.json
 
 # ngrok
 scripts/ngrok.log

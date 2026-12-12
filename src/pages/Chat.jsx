@@ -1,80 +1,70 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../auth";
 import usePageStyles from "../hooks/usePageStyles";
 import useTitle from "../hooks/useTitle";
 import testsCss from "../styles/tests.css?inline";
 import quizCss from "../styles/quiz.css?inline";
 import chatCss from "../styles/chat.css?inline";
-import { chatAsk, chatStatus } from "../api";
+import { chatAsk, chatStatus, fetchChats, makeId, removeChat } from "../api";
 
 const css = testsCss + "\n" + quizCss + "\n" + chatCss;
 
-const STORAGE_KEY = "calm_qualm_chats_v1";
-const ACTIVE_KEY = "calm_qualm_active_v1";
 const GREETING =
   "Привет, я Квалм — спокойный помощник Calm. Расскажи, что у тебя на душе, или задай вопрос. Я не заменю специалиста, но постараюсь помочь.";
 
-const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-
-function loadChats() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const list = JSON.parse(raw);
-    if (!Array.isArray(list) || list.length === 0) return null;
-    return list;
-  } catch {
-    return null;
-  }
-}
-function saveChats(chats) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)); } catch { /* storage full */ }
-}
-function loadActiveId() {
-  try { return localStorage.getItem(ACTIVE_KEY) || null; } catch { return null; }
-}
-function saveActiveId(id) {
-  try { localStorage.setItem(ACTIVE_KEY, id); } catch { /* ignore */ }
-}
-
 function makeNewChat() {
   return {
-    id: newId(),
+    id: makeId(),
     title: "Новый разговор",
     createdAt: Date.now(),
-    messages: [{ role: "ai", text: GREETING }],
+    messages: [],
   };
-}
-
-function titleFrom(text) {
-  const t = String(text || "").replace(/\s+/g, " ").trim();
-  return t.length > 40 ? t.slice(0, 40) + "…" : t || "Разговор";
 }
 
 export default function Chat() {
   usePageStyles(css);
   useTitle("Квалм");
+  const { user } = useAuth();
+  if (user) return <AccountChat key={user.id} accountId={user.id} />;
+  return (
+    <main className="main">
+      <div className="contaniner">
+        <div className="text_t"><h4>Квалм</h4></div>
+        <div className="text">
+          {user === undefined ? <p>Загружаем профиль…</p> : <p><Link to="/login">Войдите в профиль</Link>, чтобы открыть личную переписку.</p>}
+        </div>
+      </div>
+    </main>
+  );
+}
 
-  // Инициализируем чаты один раз
-  const [chats, setChats] = useState(() => loadChats() || [makeNewChat()]);
-  const [activeId, setActiveId] = useState(() => {
-    const saved = loadActiveId();
-    const list = loadChats() || [];
-    if (saved && list.some((c) => c.id === saved)) return saved;
-    return list[0]?.id || null;
-  });
+function AccountChat({ accountId }) {
+  const [chats, setChats] = useState([]);
+  const [activeId, setActiveId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [pendingText, setPendingText] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [mode, setMode] = useState(null);
   const [showList, setShowList] = useState(false);
   const scrollRef = useRef(null);
 
-  useEffect(() => { saveChats(chats); }, [chats]);
-  useEffect(() => { if (activeId) saveActiveId(activeId); }, [activeId]);
-
-  // Если activeId не указан (первый заход) — создаём и выбираем
   useEffect(() => {
-    if (!activeId && chats.length > 0) setActiveId(chats[0].id);
-  }, [activeId, chats]);
+    let active = true;
+    fetchChats(accountId).then((list) => {
+      if (!active) return;
+      const next = list.length ? list : [makeNewChat()];
+      setChats(next);
+      setActiveId(next[0].id);
+      setLoading(false);
+    }).catch((err) => {
+      if (active) setError(err.message);
+    });
+    return () => { active = false; };
+  }, [accountId]);
 
   useEffect(() => {
     chatStatus()
@@ -83,17 +73,13 @@ export default function Chat() {
   }, []);
 
   const active = useMemo(() => chats.find((c) => c.id === activeId) || null, [chats, activeId]);
-  const messages = active?.messages || [];
+  const messages = active ? [{ role: "ai", text: GREETING }, ...active.messages] : [];
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages, sending, activeId]);
-
-  function updateActive(next) {
-    setChats((list) => list.map((c) => (c.id === activeId ? { ...c, ...next } : c)));
-  }
 
   function openNewChat() {
     const fresh = makeNewChat();
@@ -107,17 +93,20 @@ export default function Chat() {
     setShowList(false);
   }
 
-  function deleteChat(id) {
-    setChats((list) => {
-      const next = list.filter((c) => c.id !== id);
-      if (next.length === 0) {
-        const fresh = makeNewChat();
-        setActiveId(fresh.id);
-        return [fresh];
-      }
+  async function deleteChat(id) {
+    setDeleting(true);
+    setError("");
+    try {
+      await removeChat(accountId, id);
+      const remaining = chats.filter((chat) => chat.id !== id);
+      const next = remaining.length ? remaining : [makeNewChat()];
+      setChats(next);
       if (id === activeId) setActiveId(next[0].id);
-      return next;
-    });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeleting(false);
+    }
   }
 
   async function onSubmit(e) {
@@ -125,33 +114,24 @@ export default function Chat() {
     const text = input.trim();
     if (!text || sending || !active) return;
 
-    const isFirstUserMessage = !active.messages.some((m) => m.role === "user");
-    const nextMessages = [...active.messages, { role: "user", text }];
-    updateActive({
-      messages: nextMessages,
-      title: isFirstUserMessage ? titleFrom(text) : active.title,
-    });
+    setError("");
+    setPendingText(text);
     setInput("");
     setSending(true);
 
     try {
-      const historyForServer = nextMessages.slice(0, -1).map((m) => ({ role: m.role, text: m.text }));
-      const res = await chatAsk(text, historyForServer);
+      const res = await chatAsk(accountId, active.id, text);
       if (res?.mode) setMode(res.mode);
       setChats((list) =>
         list.map((c) =>
-          c.id === active.id ? { ...c, messages: [...nextMessages, { role: "ai", text: res.reply }] } : c
+          c.id === active.id ? res.chat : c
         )
       );
-    } catch {
-      setChats((list) =>
-        list.map((c) =>
-          c.id === active.id
-            ? { ...c, messages: [...nextMessages, { role: "ai", text: "Что-то сорвалось со связью. Попробуй ещё раз через минуту." }] }
-            : c
-        )
-      );
+    } catch (err) {
+      setError(err.message);
+      setInput(text);
     } finally {
+      setPendingText("");
       setSending(false);
     }
   }
@@ -174,7 +154,7 @@ export default function Chat() {
               <button type="button" className="chat_tool_btn" onClick={() => setShowList((v) => !v)}>
                 {showList ? "Закрыть историю" : `История (${chats.length})`}
               </button>
-              <button type="button" className="chat_tool_btn chat_tool_btn_primary" onClick={openNewChat}>
+              <button type="button" className="chat_tool_btn chat_tool_btn_primary" disabled={loading || sending || deleting} onClick={openNewChat}>
                 + Новый чат
               </button>
             </div>
@@ -190,6 +170,7 @@ export default function Chat() {
                       type="button"
                       className="chat_list_pick"
                       onClick={() => pickChat(c.id)}
+                      disabled={sending || deleting}
                       title={c.title}
                     >
                       <span className="chat_list_title">{c.title}</span>
@@ -202,6 +183,7 @@ export default function Chat() {
                       type="button"
                       className="chat_list_del"
                       onClick={() => deleteChat(c.id)}
+                      disabled={sending || deleting}
                       aria-label="Удалить чат"
                       title="Удалить"
                     >
@@ -219,6 +201,8 @@ export default function Chat() {
             </div>
 
             <div className="chat_messages" ref={scrollRef} aria-live="polite">
+              {error && <div role="alert" className="chat_bubble chat_bubble_ai">{error}</div>}
+              {loading && !error && <div className="chat_bubble chat_bubble_ai">Загружаем историю…</div>}
               {messages.map((m, i) =>
                 m.role === "user" ? (
                   <div key={i} className="chat_bubble chat_bubble_user">{m.text}</div>
@@ -229,6 +213,7 @@ export default function Chat() {
                   </div>
                 )
               )}
+              {pendingText && <div className="chat_bubble chat_bubble_user">{pendingText}</div>}
               {sending && (
                 <div className="chat_row chat_row_ai">
                   <img className="chat_avatar" src="/static/images/frog.gif" alt="Квалм" />
@@ -247,11 +232,11 @@ export default function Chat() {
                 placeholder="Напишите Квалму..."
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                disabled={sending}
+                disabled={loading || sending || deleting}
                 aria-label="Сообщение"
                 maxLength={2000}
               />
-              <button className="chat_send" type="submit" disabled={sending || !input.trim()}>
+              <button className="chat_send" type="submit" disabled={loading || sending || deleting || !input.trim()}>
                 →
               </button>
             </form>
@@ -262,7 +247,7 @@ export default function Chat() {
       <footer className="footer">
         <div className="contaniner">
           <div className="taxt_footer">
-            <p>Разговор сохраняется только в вашем устройстве. Результаты тестов — не диагноз.</p>
+            <p>Переписка сохраняется в вашем аккаунте.</p>
           </div>
         </div>
       </footer>

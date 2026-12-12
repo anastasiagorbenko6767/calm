@@ -42,7 +42,7 @@ export default function Quiz() {
     setLast(null);
     savedRef.current = false;
     let cancelled = false;
-    fetchResults()
+    if (user) fetchResults()
       .then((rows) => {
         if (!cancelled) setLast(rows.find((r) => r.slug === slug) || null);
       })
@@ -54,7 +54,7 @@ export default function Quiz() {
 
   // Когда дошли до результата, один раз сохраняем его в базе
   useEffect(() => {
-    if (!quiz || step !== total || savedRef.current) return;
+    if (!user || !quiz || step !== total || savedRef.current) return;
     savedRef.current = true;
     setSaveState("saving");
     saveResult(quiz.slug, answers)
@@ -89,7 +89,7 @@ export default function Quiz() {
     setStep(-1);
     setSaveState("idle");
     savedRef.current = false;
-    fetchResults()
+    if (user) fetchResults()
       .then((rows) => setLast(rows.find((r) => r.slug === slug) || null))
       .catch(() => {});
   }
@@ -209,16 +209,8 @@ export default function Quiz() {
         <p className="quiz_note">{quiz.note}</p>
         <p className="quiz_saved" aria-live="polite">
           {saveState === "saving" && "Сохраняю результат…"}
-          {saveState === "saved" &&
-            (user ? (
-              <>
-                Результат сохранён в вашем профиле. <Link to="/profile">Открыть профиль</Link>
-              </>
-            ) : (
-              <>
-                Результат сохранён в этом браузере. Чтобы он не потерялся, <Link to="/login">войдите или создайте профиль</Link>.
-              </>
-            ))}
+          {saveState === "saved" && <>Результат сохранён в вашем профиле. <Link to="/profile">Открыть профиль</Link></>}
+          {user === null && "Гостевой результат доступен до закрытия страницы."}
           {saveState === "error" && "Не удалось сохранить результат: сервер недоступен."}
         </p>
         <div className="quiz_actions">
@@ -249,9 +241,11 @@ export default function Quiz() {
         <div className="contaniner">
           <div className="taxt_footer">
             <p>{quiz.source.text}</p>
-            <a className="web" href={quiz.source.url} target="_blank" rel="noreferrer">
-              <FontAwesomeIcon icon={faGlobe} /> {quiz.source.name}
-            </a>
+            {quiz.source.url && (
+              <a className="web" href={quiz.source.url} target="_blank" rel="noreferrer">
+                <FontAwesomeIcon icon={faGlobe} /> {quiz.source.name}
+              </a>
+            )}
           </div>
         </div>
       </footer>
