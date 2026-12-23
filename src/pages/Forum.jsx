@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { fetchTopic, fetchTopics, publishReply, publishTopic } from "../api";
 import { useAuth } from "../auth";
 import useTitle from "../hooks/useTitle";
+import { Feedback } from "../components/ClubUI";
 import "../styles/forum.css";
 
 function PostMeta({ post }) {
@@ -98,6 +99,8 @@ export default function Forum() {
 
   return (
     <main className="forum">
+      {!id && <div className="actions"><Link to="/people">Знакомства</Link><Link to="/fun">Тесты участников</Link>
+        {user?.admin && <Link to="/admin">Управление форумом</Link>}</div>}
       {id && <Link className="forum-back" to="/forum">← Все обсуждения</Link>}
       <div className="forum-panel">
         <h1>{data?.topic?.title || (id ? "Обсуждение" : "Форум")}</h1>
@@ -164,6 +167,7 @@ export default function Forum() {
           )}
         </>
       )}
+      <Feedback subject={id ? "Тема №"+id : ""}/>
     </main>
   );
 }

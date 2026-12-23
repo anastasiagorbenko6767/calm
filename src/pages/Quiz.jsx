@@ -136,8 +136,8 @@ export default function Quiz() {
           <div className="quiz_progress_bar" style={{ width: `${(step / total) * 100}%` }} />
         </div>
         <p className="quiz_hint">{quiz.instruction}</p>
-        <p className="quiz_question">{q.text}</p>
-        <div className="quiz_options">
+        <p key={step} className="quiz_question" aria-live="polite">{q.text}</p>
+        <div className="quiz_options" key={"answers-" + step}>
           {options.map((o) => (
             <button
               key={o.label}

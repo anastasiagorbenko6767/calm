@@ -1,0 +1,36 @@
+.qualm { display: block; width: 1em; height: 1em; overflow: visible; flex: none; vertical-align: middle; }
+.qualm-pose { transform-origin: 298px 502px; }
+.qualm-head { transform-origin: 298px 230px; }
+.qualm-leg { transform-origin: 175px 475px; }
+.qualm-arm { transform-origin: 366px 325px; }
+@media (prefers-reduced-motion: no-preference) {
+  .qualm:not(.is-still) .qualm-pose { animation: q-breathe 4.2s ease-in-out infinite; }
+  .qualm:not(.is-still) .qualm-eye { animation: q-blink 5.7s ease-in-out infinite; }
+  .qualm:not(.is-still) .qualm-pupil { animation: q-look 8s ease-in-out infinite; }
+  .qualm--amazing:not(.is-still) .qualm-pose { animation: q-bounce 4.3s ease-in-out infinite; }
+  .qualm--good:not(.is-still) .qualm-head { animation: q-nod 5s ease-in-out infinite; }
+  .qualm--meh:not(.is-still) .qualm-head { animation: q-tilt 4.8s ease-in-out infinite; }
+  .qualm--bad:not(.is-still) .qualm-head { animation: q-sigh 4s ease-in-out infinite; }
+  .qualm--awful:not(.is-still) .qualm-pose { animation: q-shiver 3.2s ease-in-out infinite; }
+  .qualm-tear { animation: q-tear 3.4s ease-in-out infinite; }
+  .is-still *, .journal-day .qualm *, .journal-stat-label .qualm * { animation: none !important; }
+  .qualm-wave .qualm-arm { animation: q-wave 1.5s var(--ease); }
+  .qualm-wave .qualm-leg { animation: q-kick .75s ease-in-out 2; }
+  .qualm-thinking .qualm-head { animation: q-tilt 2s ease-in-out infinite !important; }
+}
+@keyframes q-breathe { 50% { transform: scale(1.015,.965); } }
+@keyframes q-blink { 0%,32%,36%,81%,85%,100% { transform: scaleY(1); } 34%,83% { transform: scaleY(.06); } }
+@keyframes q-look { 20%,37% { transform: translate(-10px,2px); } 63%,76% { transform: translate(3px,-6px); } }
+@keyframes q-bounce {
+  0%,12%,27%,38%,100% { transform: none; }
+  9%,23%,34% { transform: scale(1.04,.92); }
+  16% { transform: translateY(-45px) scale(.97,1.04); }
+  30% { transform: translateY(-20px); }
+}
+@keyframes q-nod { 25%,45% { transform: rotate(4deg); } 65%,78% { transform: translateY(9px); } }
+@keyframes q-tilt { 20%,35% { transform: rotate(-7deg); } 60%,80% { transform: rotate(5deg); } }
+@keyframes q-sigh { 55%,70% { transform: translateY(14px) rotate(3deg); } }
+@keyframes q-shiver { 24%,36% { transform: translateX(7px) scaleY(.96); } 30%,42% { transform: translateX(-7px) scaleY(.96); } }
+@keyframes q-tear { 60% { transform: translateY(12px); } 85% { transform: translateY(38px); opacity: 0; } 86% { transform: none; opacity: 0; } }
+@keyframes q-wave { 20%,48%,76% { transform: rotate(-138deg); } 34%,62% { transform: rotate(-102deg); } }
+@keyframes q-kick { 50% { transform: rotate(-8deg); } }

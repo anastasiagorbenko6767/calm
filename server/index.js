@@ -12,6 +12,10 @@ import { computeResult, validAnswers } from "../src/lib/scoring.js";
 import { sendMail } from "./mail.js";
 import { askQualm, qualmStatus } from "./qualm.js";
 import { createForum } from "./forum.js";
+import { createJournal } from "./journal.js";
+import { createDaily } from "./daily.js";
+import { createClub } from "./club.js";
+import { moderation } from "./moderation.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3001;
@@ -144,7 +148,9 @@ function recent(key, windowMs) {
 const isLimited = (key, max, windowMs) => recent(key, windowMs).length >= max;
 const registerHit = (key, windowMs) => recent(key, windowMs).push(Date.now());
 
+const isAdmin = moderation(db);
 const publicUser = (a) => ({
+  admin: isAdmin(a.id),
   id: a.id,
   email: a.email,
   name: a.name,
@@ -244,6 +250,14 @@ function requireAccount(req, res, next) {
   next();
 }
 
+app.use("/api/daily", createDaily(db, requireAccount));
+app.use("/api/club", createClub(db, requireAccount, (req,res,next)=>{
+  const key = "club|" + req.account.id;
+  if (isLimited(key, 30, 60000)) return res.status(429).json({ error: "Подожди минуту перед следующей отправкой." });
+  registerHit(key,60000);
+  next();
+}, isAdmin, checkPassword));
+app.use("/api/journal", createJournal(db, requireAccount, hashPassword, checkPassword, isLimited, registerHit));
 app.use("/api/forum", createForum(db, requireAccount, (req, res, next) => {
   const key = `forum|${req.account.id}`;
   if (isLimited(key, 10, 60_000)) {

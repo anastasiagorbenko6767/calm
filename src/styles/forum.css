@@ -3,7 +3,7 @@
   gap: 1rem;
   width: min(48rem, calc(100% - 2rem));
   margin: 0 auto;
-  padding: clamp(5rem, 12vh, 8rem) 0 6rem;
+  padding: calc(102px + env(safe-area-inset-top)) 0 6rem;
 }
 
 .forum-panel {
@@ -25,10 +25,11 @@
 .forum-panel p:last-child { margin-bottom: 0; }
 .forum a { color: var(--accent-strong); text-decoration: none; font-weight: 700; }
 .forum a:hover { color: var(--text-strong); }
-.forum .forum-back { color: var(--text-on-dark); justify-self: start; }
+.forum .forum-back { color: var(--accent-strong); justify-self: start; }
 .forum .forum-meta { color: var(--text-muted); font-size: .9rem; }
 .forum-body { white-space: pre-wrap; }
-.forum-post { padding: .8rem 0; border-top: 1px solid var(--border); }
+.forum > div.forum-panel { background: linear-gradient(120deg,#eee9fc,#fcfbf7); }
+.forum-post { scroll-margin-top: 100px; animation: fadeInUp .34s var(--ease); padding: .8rem 0; border-top: 1px solid var(--border); }
 .forum-post.is-reply {
   margin-left: var(--reply-indent);
   padding-left: .75rem;

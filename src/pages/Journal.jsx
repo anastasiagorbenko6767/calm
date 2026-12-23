@@ -1,0 +1,356 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { journalStatus, journalUnlock, journalResetPin, journalLock, journalEntries, journalPhrases, journalSave, journalDelete } from "../api";
+import { useAuth } from "../auth";
+import useTitle from "../hooks/useTitle";
+import { moods } from "../data/moods";
+import MoodFace from "../components/MoodFace";
+import NoteEditor from "../components/NoteEditor";
+import useLocalDay, { localDay as dayKey } from "../hooks/useLocalDay";
+import "../styles/journal.css";
+
+const monthTitle = (month) => new Date(month + "-01T12:00:00").toLocaleDateString("ru-RU", { month: "long", year: "numeric" });
+const moodById = Object.fromEntries(moods.map((mood) => [mood.id, mood]));
+const dateLabel = (day) => new Date(day + "T12:00:00").toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+
+export default function Journal() {
+  const { user } = useAuth();
+  useTitle("Дневник настроения");
+  return (
+    <main className="journal">
+      {user ? <PrivateJournal key={user.id} user={user} /> : (
+        <section className="journal-card journal-gate">
+          <MoodFace mood={moodById.calm} className="journal-gate-face" />
+          <h1>Дневник настроения</h1>
+          {user === undefined ? <p>Загружаем профиль…</p> : <><p>Войди в профиль, чтобы вести свой личный дневник.</p><Link className="journal-primary" to="/login">Войти в профиль</Link></>}
+        </section>
+      )}
+    </main>
+  );
+}
+
+function PrivateJournal({ user }) {
+  const [configured, setConfigured] = useState(null);
+  const [access, setAccess] = useState(null);
+  const [pin, setPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [resetting, setResetting] = useState(false);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const accessRef = useRef(null);
+  const formVersion = useRef(0);
+
+  function lock(message = "") {
+    formVersion.current++;
+    const current = accessRef.current;
+    accessRef.current = null;
+    setAccess(null);
+    setPin("");
+    setConfirmPin("");
+    setPassword("");
+    setResetting(false);
+    setBusy(false);
+    setError(message);
+    if (current) journalLock(current.token).catch(() => {});
+  }
+
+  useEffect(() => {
+    let active = true;
+    journalStatus().then((result) => { if (active) setConfigured(result.configured); })
+      .catch((err) => { if (active) setError(err.message); });
+    const onVisibility = () => { if (document.hidden) lock(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      active = false;
+      formVersion.current++;
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (accessRef.current) journalLock(accessRef.current.token).catch(() => {});
+      accessRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!access) return;
+    const timer = setTimeout(() => lock("Дневник автоматически заблокирован."), Math.max(0, access.expiresAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [access]);
+
+  async function unlock(event) {
+    event.preventDefault();
+    if (busy) return;
+    if ((!configured || resetting) && pin !== confirmPin) return setError("PIN-коды не совпадают.");
+    setBusy(true);
+    setError("");
+    const version = ++formVersion.current;
+    try {
+      const result = resetting ? await journalResetPin(pin, password) : await journalUnlock(pin, !configured);
+      if (version !== formVersion.current) {
+        journalLock(result.token).catch(() => {});
+        return;
+      }
+      accessRef.current = result;
+      setAccess(result);
+      setConfigured(true);
+      setPin("");
+      setConfirmPin("");
+      setPassword("");
+      setResetting(false);
+    } catch (err) {
+      if (version === formVersion.current) setError(err.message);
+    } finally {
+      if (version === formVersion.current) setBusy(false);
+    }
+  }
+
+  if (access) return <JournalContent user={user} token={access.token} onLock={lock} />;
+
+  return (
+    <section className="journal-card journal-gate">
+      <MoodFace mood={moodById.calm} className="journal-gate-face" />
+      <h1>Твой личный дневник</h1>
+      <p>{resetting ? "Подтверди пароль аккаунта и создай новый PIN." : configured === false ? "Придумай PIN из четырёх цифр, чтобы закрыть свои записи." : "Введи PIN-код, чтобы открыть записи."}</p>
+      {configured !== null && <form className="journal-pin-form" onSubmit={unlock}>
+        {resetting && <label>Пароль аккаунта
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </label>}
+        <label>{configured && !resetting ? "PIN-код" : "Новый PIN"}
+          <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} pattern="[0-9]{4}" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} required placeholder="••••" />
+        </label>
+        {(!configured || resetting) && <label>Повтори PIN
+          <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} pattern="[0-9]{4}" value={confirmPin} onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))} required placeholder="••••" />
+        </label>}
+        <button className="journal-primary" disabled={busy || pin.length !== 4 || ((!configured || resetting) && confirmPin.length !== 4) || (resetting && !password)}>{busy ? "Подожди…" : resetting ? "Изменить PIN" : configured ? "Открыть дневник" : "Создать дневник"}</button>
+      </form>}
+      {configured && <button className="journal-secondary" type="button" disabled={busy} onClick={() => { setResetting(!resetting); setPin(""); setConfirmPin(""); setPassword(""); setError(""); }}>{resetting ? "Назад" : "Забыли PIN?"}</button>}
+      {configured === null && !error && <p>Загрузка…</p>}
+      {error && <p role="alert" className="journal-error">{error}</p>}
+      <small>Дневник блокируется при закрытии страницы, сворачивании приложения и через 10 минут.</small>
+    </section>
+  );
+}
+
+function MoodChoices({ value, onChoose, disabled }) {
+  return <div className="journal-moods">
+    {moods.map((mood, index) => (
+      <button key={mood.id} type="button" className={"journal-mood" + (value === mood.id ? " selected" : "")}
+        style={{ "--mood-tint": mood.tint, "--mood-color": mood.color, "--delay": index * 65 + "ms" }}
+        aria-pressed={value === mood.id} onClick={() => onChoose(mood.id)} disabled={disabled}>
+        <MoodFace mood={mood} /><span className="journal-mood-label">{mood.label}</span>
+      </button>
+    ))}
+  </div>;
+}
+
+function Calendar({ month, entries, phrases, selectedDay, today, onMonth, onDay, busy }) {
+  const first = new Date(month + "-01T12:00:00");
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const offset = (first.getDay() + 6) % 7;
+  const byDay = Object.fromEntries(entries.map((entry) => [entry.day, entry]));
+  const phraseDays = new Set(phrases.map((entry) => entry.day));
+  function move(amount) {
+    const next = new Date(first.getFullYear(), first.getMonth() + amount, 1, 12);
+    onMonth(dayKey(next).slice(0, 7));
+  }
+  return <section className="journal-card journal-calendar">
+    <div className="journal-month">
+      <button type="button" aria-label="Предыдущий месяц" disabled={busy} onClick={() => move(-1)}>‹</button>
+      <h2>{monthTitle(month)}</h2>
+      <button type="button" aria-label="Следующий месяц" disabled={busy || month >= today.slice(0, 7)} onClick={() => move(1)}>›</button>
+    </div>
+    <div className="journal-grid" key={month}>
+      {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((name) => <span className="journal-weekday" key={name}>{name}</span>)}
+      {Array.from({ length: offset }, (_, i) => <span key={`blank-${i}`} />)}
+      {Array.from({ length: days }, (_, i) => {
+        const day = month + "-" + String(i + 1).padStart(2, "0");
+        const entry = byDay[day];
+        const mood = moodById[entry?.mood];
+        return <button type="button" key={day} disabled={busy || day > today}
+          aria-label={dateLabel(day) + (mood ? ", " + mood.label : ", нет записи") + (phraseDays.has(day) ? ", фраза дня" : "")} aria-pressed={selectedDay === day}
+          className={"journal-day" + (selectedDay === day ? " selected" : "") + (day === today ? " today" : "")}
+          style={{ "--day-tint": mood?.tint || "transparent" }} onClick={() => onDay(day)}>
+          <span>{i + 1}</span>{mood ? <MoodFace mood={mood} className="journal-day-face" /> : <span className="journal-day-emoji" aria-hidden="true">·</span>}
+          {entry?.note && <span className="journal-note-dot" aria-hidden="true" />}
+          {phraseDays.has(day) && <span className="journal-phrase-dot" aria-hidden="true">✦</span>}
+        </button>;
+      })}
+    </div>
+  </section>;
+}
+
+function MoodStats({ entries, month }) {
+  const total = entries.length;
+  const noteCount = entries.filter((entry) => entry.note.trim()).length;
+  const sortedDays = entries.map((entry) => entry.day).sort();
+  let longest = 0;
+  let run = 0;
+  let previous = null;
+  for (const day of sortedDays) {
+    const time = Date.parse(day + "T00:00:00Z");
+    run = previous !== null && time - previous === 86400000 ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    previous = time;
+  }
+  const counts = moods.map((mood) => ({ ...mood, count: entries.filter((entry) => entry.mood === mood.id).length }));
+  const max = Math.max(0, ...counts.map((mood) => mood.count));
+  const common = counts.filter((mood) => mood.count === max && max > 0);
+  return <section className="journal-card journal-stats">
+    <h2>Настроение за месяц</h2>
+    <p>{monthTitle(month)} · {total} отмеченных дней</p>
+    <div className="journal-numbers">
+      <div><b>{total}</b><span>Дней с отметкой</span></div>
+      <div><b>{noteCount}</b><span>Дней с заметкой</span></div>
+      <div><b>{longest}</b><span>Дней подряд</span></div>
+    </div>
+    <div className="journal-bars">
+      {counts.map((mood) => <div key={mood.id} className="journal-stat-row">
+        <span className="journal-stat-label"><MoodFace mood={mood} /> {mood.label}</span>
+        <div className="journal-track" role="meter" aria-label={mood.label} aria-valuemin={0} aria-valuemax={Math.max(total, 1)} aria-valuenow={mood.count}>
+          <div className="journal-bar" style={{ "--bar-width": (total ? mood.count / total * 100 : 0) + "%", "--bar-color": mood.color }} />
+        </div>
+        <b>{mood.count}</b>
+      </div>)}
+    </div>
+    <div className="journal-insight">
+      {common.length ? <p>Чаще всего в этом месяце ты отмечал(а) {common.map((mood) => mood.label.toLowerCase()).join(", ")}. Записи помогают замечать, что происходило в разные дни.</p> : <p>Здесь появится распределение эмоций, когда ты отметишь первый день.</p>}
+      <small>График учитывает только отмеченные дни и не оценивает психическое здоровье.</small>
+    </div>
+  </section>;
+}
+
+function JournalContent({ user, token, onLock }) {
+  const today = useLocalDay();
+  const [month, setMonth] = useState(today.slice(0, 7));
+  const [entries, setEntries] = useState([]);
+  const [phrases, setPhrases] = useState([]);
+  const [selectedDay, setSelectedDay] = useState(today);
+  const [mood, setMood] = useState("");
+  const [note, setNote] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [welcome, setWelcome] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [tab, setTab] = useState("calendar");
+  const loadedMonth = useRef(null);
+
+  function handleError(err) {
+    if (err.status === 403 || err.status === 401) onLock(err.message);
+    else setError(err.message);
+  }
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setEntries([]);
+    setError("");
+    setPhrases([]);
+    Promise.all([journalEntries(token, month), journalPhrases(token, month)]).then(([rows, quotes]) => {
+      if (!active) return;
+      const day = month === today.slice(0, 7) ? today : month + "-01";
+      const existing = rows.find((entry) => entry.day === day);
+      setEntries(rows);
+      setPhrases(quotes);
+      setSelectedDay(day);
+      setMood(existing?.mood || "");
+      setNote(existing?.note || "");
+      if (loadedMonth.current === null) setWelcome(!existing);
+      loadedMonth.current = month;
+      setLoading(false);
+    }).catch((err) => { if (active) handleError(err); });
+    return () => { active = false; };
+  }, [month, token, today]);
+
+  function selectDay(day) {
+    const existing = entries.find((entry) => entry.day === day);
+    setSelectedDay(day);
+    setMood(existing?.mood || "");
+    setNote(existing?.note || "");
+    setNotice("");
+  }
+
+  async function saveEntry(nextMood = mood, first = false) {
+    if (!nextMood || busy || loading) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const entry = await journalSave(token, selectedDay, nextMood, note);
+      setEntries((rows) => [...rows.filter((row) => row.day !== entry.day), entry]);
+      setMood(nextMood);
+      setNotice("Запись сохранена");
+      if (first) setWelcome(false);
+    } catch (err) {
+      handleError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeEntry() {
+    if (!window.confirm("Удалить запись за этот день?")) return;
+    setBusy(true);
+    try {
+      await journalDelete(token, selectedDay);
+      setEntries((rows) => rows.filter((entry) => entry.day !== selectedDay));
+      setMood("");
+      setNote("");
+      setNotice("Запись удалена");
+    } catch (err) { handleError(err); }
+    finally { setBusy(false); }
+  }
+
+  const existing = entries.find((entry) => entry.day === selectedDay);
+  const selectedPhrase = phrases.find((entry) => entry.day === selectedDay);
+  const dirty = mood !== (existing?.mood || "") || note !== (existing?.note || "");
+  const canNavigate = () => !dirty || window.confirm("Есть несохранённые изменения. Продолжить?");
+  return (
+    <>
+      <div className="journal-heading">
+        <div><p>Личный дневник</p><h1>Твоё настроение</h1></div>
+        <button type="button" className="journal-lock" onClick={() => onLock()} aria-label="Заблокировать дневник">🔒 Закрыть</button>
+      </div>
+      {error && <p className="journal-card journal-error" role="alert">{error}</p>}
+      {loading ? <section className="journal-card"><p>{error ? "Не удалось загрузить дневник." : "Загружаем дневник…"}</p>{error && <button className="journal-primary" onClick={() => onLock()}>Ввести PIN снова</button>}</section> : welcome ? (
+        <section className="journal-card journal-welcome journal-conversation" key="welcome">
+          <div className="journal-chat-header">
+            <MoodFace mood={moodById.calm} className="journal-chat-avatar" />
+            <div><h2>Квалм</h2><small>Дневник настроения</small></div>
+          </div>
+          <div className="journal-chat-body">
+            <span className="journal-chat-date">{dateLabel(today)}</span>
+            <div className="journal-chat-bubble">Привет, {user.name || "друг"}! Как прошёл твой день?</div>
+            <div className="journal-chat-bubble">Выбери вариант, который лучше всего отражает твоё настроение.</div>
+          </div>
+          <div className="journal-chat-choices">
+          <MoodChoices value={mood} disabled={busy} onChoose={(value) => saveEntry(value, true)} />
+          <button type="button" className="journal-secondary" disabled={busy} onClick={() => setWelcome(false)}>Посмотреть календарь</button>
+          </div>
+        </section>
+      ) : (
+        <div className="journal-dashboard" key="dashboard">
+          <div className="journal-tabs" aria-label="Раздел дневника">
+            <button type="button" aria-pressed={tab === "calendar"} onClick={() => setTab("calendar")}>Календарь</button>
+            <button type="button" aria-pressed={tab === "stats"} onClick={() => setTab("stats")}>Статистика</button>
+          </div>
+          {tab === "calendar" ? <>
+            <Calendar month={month} entries={entries} phrases={phrases} selectedDay={selectedDay} today={today} busy={busy}
+              onMonth={(value) => { if (canNavigate()) setMonth(value); }}
+              onDay={(day) => { if (day !== selectedDay && canNavigate()) selectDay(day); }} />
+            <section className="journal-card journal-editor" key={selectedDay}>
+              <div className="journal-editor-heading"><MoodFace key={mood} mood={moodById[mood] || moodById.calm} /><div><h2>{selectedDay === today ? "Сегодня" : dateLabel(selectedDay)}</h2><small>Твоя запись</small></div></div>
+              {selectedPhrase && <blockquote className="journal-daily-quote"><small>✦ Фраза Квалма</small><p>«{selectedPhrase.phrase}»</p></blockquote>}
+              <MoodChoices value={mood} onChoose={setMood} disabled={busy} />
+              <NoteEditor key={existing ? "saved" : "draft"} note={note} disabled={busy} onChange={value=>{setNote(value);setNotice("");}}/>
+              <div className="journal-actions">
+                <button className="journal-primary" disabled={busy || !mood} onClick={() => saveEntry()}>Сохранить</button>
+                {existing && <button className="journal-secondary" disabled={busy} onClick={removeEntry}>Удалить запись</button>}
+              </div>
+              {notice && <p role="status" className="journal-notice">{notice}</p>}
+            </section>
+          </> : <MoodStats entries={entries} month={month} />}
+          {tab === "calendar" && <button className="journal-secondary journal-stats-link" type="button" onClick={() => setTab("stats")}>Посмотреть статистику месяца →</button>}
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,8 +1,12 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { useEffect, useRef } from "react";
 import Header from "./components/Header";
 import ScrollToTop from "./components/ScrollToTop";
 import Home from "./pages/Home";
+import People from "./pages/People";
+import Fun from "./pages/Fun";
+import Play from "./pages/Play";
+import Admin from "./pages/Admin";
 import Tests from "./pages/Tests";
 import Quiz from "./pages/Quiz";
 import Profile from "./pages/Profile";
@@ -15,28 +19,57 @@ import History from "./pages/History";
 import Relevance from "./pages/Relevance";
 import Chat from "./pages/Chat";
 import Forum from "./pages/Forum";
+import Journal from "./pages/Journal";
 import { useAuth } from "./auth";
+import { dailyVisit } from "./api";
+import useLocalDay from "./hooks/useLocalDay";
 
 function Layout() {
   const location = useLocation();
   const { user } = useAuth();
+  const accountKey = user?.id ?? String(user);
+  const day = useLocalDay();
+  useEffect(() => {
+    if (!user?.id) return;
+    const record = () => { if (!document.hidden) dailyVisit().catch(() => {}); };
+    record();
+    document.addEventListener("visibilitychange", record);
+    window.addEventListener("focus", record);
+    window.addEventListener("online", record);
+    return () => {
+      document.removeEventListener("visibilitychange", record);
+      window.removeEventListener("focus", record);
+      window.removeEventListener("online", record);
+    };
+  }, [user?.id, day]);
+  const pageRef = useRef(null);
+  useEffect(() => {
+    if (!pageRef.current || !("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("reveal-visible");
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { threshold: 0.05 });
+    const cards = pageRef.current.querySelectorAll(".test, .psych-card");
+    for (const card of cards) {
+      card.classList.add("reveal-on-scroll");
+      observer.observe(card);
+    }
+    return () => {
+      observer.disconnect();
+      for (const card of cards) card.classList.remove("reveal-on-scroll", "reveal-visible");
+    };
+  }, [location.pathname, accountKey]);
   return (
     <>
       <ScrollToTop />
       <Header />
-      <div key={`${location.pathname}:${user?.id ?? String(user)}`} className="page-transition">
+      <div ref={pageRef} key={`${location.pathname}:${accountKey}`} className="page-transition">
         <Outlet />
       </div>
-      <Link
-        to="/chat"
-        className="ai-fab"
-        aria-label="Поговорить с ИИ-помощником"
-        title="ИИ-помощник (скоро)"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-        </svg>
-      </Link>
     </>
   );
 }
@@ -47,6 +80,10 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/tests" element={<Tests />} />
+        <Route path="/fun" element={<Fun />} />
+        <Route path="/play" element={<Play />} />
+        <Route path="/people" element={<People />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="/tests/:slug" element={<Quiz />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/login" element={<Login />} />
@@ -56,6 +93,7 @@ export default function App() {
         <Route path="/chat" element={<Chat />} />
         <Route path="/forum" element={<Forum />} />
         <Route path="/forum/:id" element={<Forum />} />
+        <Route path="/journal" element={<Journal />} />
         <Route path="/results" element={<Navigate to="/profile" replace />} />
         <Route path="/psychology/features" element={<Features />} />
         <Route path="/psychology/history" element={<History />} />

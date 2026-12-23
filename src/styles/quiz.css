@@ -61,6 +61,7 @@
   margin-bottom: 26px;
 }
 
+.quiz_question, .quiz_options, .quiz_level { animation: fadeInUp .32s var(--ease); }
 .quiz_options {
   display: flex;
   flex-direction: column;
@@ -88,7 +89,7 @@
               box-shadow var(--t-fast) var(--ease);
 }
 
-.quiz_option:hover {
+.quiz_option:not(.quiz_option_selected):hover {
   border-color: var(--accent);
   background: #ffffff;
   transform: translateX(4px) scale(1.01);
@@ -121,7 +122,7 @@
 
 .quiz_actions .quiz_btn {
   width: auto;
-  min-width: 200px;
+  min-width: min(200px,100%);
 }
 
 .quiz_back {
@@ -320,14 +321,18 @@
 
 /* ---------- профиль и формы ---------- */
 .profile p {
-  color: var(--text-on-dark);
+  color: var(--text);
   text-indent: 0;
   text-align: left;
 }
 
 .profile .quiz p { text-align: center; color: var(--text); }
 
+.profile { max-width: 820px; margin: auto; overflow-wrap: anywhere; }
 .profile .quiz { margin-bottom: 28px; }
+.profile .profile_card { background: linear-gradient(165deg, #d2ebdb, #d4eacd 68%); }
+.profile .profile-activity > div:nth-child(2) { background: #fff0ce; }
+.profile .profile-activity > div p { text-align: center; margin: 0; }
 
 .tabs {
   display: flex;

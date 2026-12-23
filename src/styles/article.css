@@ -1,0 +1,17 @@
+.psych-article {
+  width: min(840px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: clamp(110px, 13vh, 150px) 0 100px;
+}
+.psych-intro { margin-bottom: 28px; }
+.psych-intro h1 { font-size: clamp(32px, 6vw, 52px); margin: 0 0 12px; font-weight: 900; }
+.psych-intro p { color: var(--text); font-size: 18px; max-width: 650px; }
+.psych-contents { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.psych-contents a { color: var(--pine); text-decoration: none; background: #ffffffbd; border: 1px solid #abc8b6; padding: 8px 13px; border-radius: 30px; font-size: 14px; }
+.psych-contents a:hover { background: #d5e9d8; transform: translateY(-2px); }
+.psych-sections { display: grid; gap: 18px; }
+.psych-card { background: var(--panel); color: var(--text-strong); padding: clamp(20px, 5vw, 34px); border-radius: 28px; box-shadow: var(--shadow); scroll-margin-top: 115px; animation: fadeInUp .55s var(--ease) both; animation-delay: var(--article-delay); }
+.psych-card h2 { font-size: clamp(21px, 4vw, 28px); color: var(--text-strong); margin: 0 0 14px; }
+.psych-card p { color: var(--text); font-size: 16px; line-height: 1.8; margin: 0 0 12px; }
+.psych-source { display: inline-block; color: var(--accent-strong); text-decoration: none; font-weight: 800; font-size: 14px; margin-top: 6px; }
+.psych-source:hover { transform: translateX(3px); }

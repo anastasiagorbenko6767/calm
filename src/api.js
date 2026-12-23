@@ -70,11 +70,27 @@ async function request(method, path, body) {
 // результаты тестов
 export const saveResult = (slug, answers) => request("POST", "/api/results", { slug, answers });
 export const fetchResults = () => request("GET", "/api/results");
+export const journalStatus = () => request("GET", "/api/journal/status");
+export const journalUnlock = (pin, setup) => request("POST", `/api/journal/${setup ? "setup" : "unlock"}`, { pin });
+export const journalResetPin = (pin, password) => request("POST", "/api/journal/reset-pin", { pin, password });
+export const journalLock = (token) => request("POST", "/api/journal/lock", { token });
+export const journalEntries = (token, month) => request("POST", "/api/journal/entries", { token, month });
+export const journalPhrases = (token, month) => request("POST", "/api/journal/phrases", { token, month });
+const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+export const dailyVisit = () => request("POST", "/api/daily/visit", { timeZone: timeZone() });
+export const dailyPhrase = () => request("POST", "/api/daily/phrase", { timeZone: timeZone() });
+export const dailyStats = () => request("POST", "/api/daily/stats", { timeZone: timeZone() });
+export const journalSave = (token, day, mood, note) => request("POST", "/api/journal/entry", { token, day, mood, note });
+export const journalDelete = (token, day) => request("POST", "/api/journal/delete", { token, day });
 export const deleteResult = (id) => request("DELETE", `/api/results/${id}`);
 export const deleteAllResults = () => request("DELETE", "/api/results");
 
 // аккаунт
 export const fetchMe = () => request("GET", "/api/auth/me");
+export function club(user, path, body, method = body === undefined ? "GET" : "POST") {
+  const query = path.includes("?") ? "&" : "?";
+  return request(method, "/api/club/" + path + query + "account=" + (user?.id ?? 0), body);
+}
 export const register = (email, password, name) => request("POST", "/api/auth/register", { email, password, name });
 export const login = (email, password) => request("POST", "/api/auth/login", { email, password });
 export const logout = () => request("POST", "/api/auth/logout");

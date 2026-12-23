@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import ProfileCard from "../components/ProfileCard";
 import Shell from "../components/Shell";
 import History from "../components/History";
 import { useAuth } from "../auth";
-import { changePassword, deleteAccount, logout, resendVerification, updateProfile } from "../api";
+import { changePassword, deleteAccount, logout, resendVerification, updateProfile, dailyStats } from "../api";
+import useLocalDay from "../hooks/useLocalDay";
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
 
@@ -23,6 +25,22 @@ export default function Profile() {
   const [delError, setDelError] = useState("");
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [activity, setActivity] = useState(null);
+  const [activityError, setActivityError] = useState(false);
+  const day = useLocalDay();
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    setActivity(null);
+    setActivityError(false);
+    const load = () => dailyStats().then((result) => {
+      if (active) { setActivity(result); setActivityError(false); }
+    }).catch(() => { if (active) setActivityError(true); });
+    load();
+    const onVisible = () => { if (!document.hidden) load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { active = false; document.removeEventListener("visibilitychange", onVisible); };
+  }, [user?.id, day]);
 
   if (user === undefined) {
     return (
@@ -98,7 +116,7 @@ export default function Profile() {
 
   async function removeAccount(e) {
     e.preventDefault();
-    if (!window.confirm("Удалить профиль, результаты тестов и историю чатов навсегда? Это нельзя отменить.")) return;
+    if (!window.confirm("Удалить аккаунт, дневник, результаты, созданные тесты, карточку знакомств и переписки навсегда? Это нельзя отменить.")) return;
     try {
       await deleteAccount(delPassword);
       setUser(null);
@@ -110,8 +128,9 @@ export default function Profile() {
 
   return (
     <Shell title="профиль" heading="Мой профиль">
+      <ProfileCard user={user}/>
+      <details className="account-info"><summary>Данные аккаунта и выход</summary>
       <div className="quiz profile_card">
-        <img className="profile_avatar" src="/static/images/frog.gif" alt="аватар" />
         <p className="profile_name">{user.name || "Без имени"}</p>
         <p className="profile_meta">{user.email}</p>
         <p className="profile_meta">С нами с {formatDate(user.createdAt)}</p>
@@ -132,6 +151,15 @@ export default function Profile() {
           </button>
           {logoutError && <p role="alert">{logoutError}</p>}
         </div>
+      </div>
+
+      </details>
+      <h2>Моя активность</h2>
+      <div className="quiz profile-activity">
+        <div><span aria-hidden="true">🔥</span><strong>{activity?.streak ?? "—"}</strong><p>Дней подряд</p></div>
+        <div><span aria-hidden="true">✦</span><strong>{activity?.phrases ?? "—"}</strong><p>Фраз собрано</p></div>
+        <p className="profile-activity-note">{activityError ? "Не удалось загрузить активность." : "Заходи каждый день и открывай фразу Квалма на главной."}</p>
+        <Link className="quiz_back" to="/journal">Мой календарь →</Link>
       </div>
 
       <h2>Мои результаты</h2>

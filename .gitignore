@@ -8,6 +8,7 @@ server/data.db*
 /gigachat-root-ca.crt
 /server/*.db*
 /server/*.sqlite*
+/server/forum-backups/
 
 # Capacitor
 android/app/build
@@ -28,3 +29,4 @@ android/app/release
 
 # ngrok
 scripts/ngrok.log
+scripts/ngrok-error.log

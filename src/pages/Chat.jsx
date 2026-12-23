@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import Qualm from "../components/Qualm";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
 import usePageStyles from "../hooks/usePageStyles";
@@ -208,15 +209,15 @@ function AccountChat({ accountId }) {
                   <div key={i} className="chat_bubble chat_bubble_user">{m.text}</div>
                 ) : (
                   <div key={i} className="chat_row chat_row_ai">
-                    <img className="chat_avatar" src="/static/images/frog.gif" alt="Квалм" />
-                    <div className="chat_bubble chat_bubble_ai">{m.text}</div>
+                    <Qualm className="chat_avatar" still={sending || i < messages.length - 1} />
+                    <div className="chat_bubble chat_bubble_ai"><span className="sr-only">Квалм </span>{m.text}</div>
                   </div>
                 )
               )}
               {pendingText && <div className="chat_bubble chat_bubble_user">{pendingText}</div>}
               {sending && (
                 <div className="chat_row chat_row_ai">
-                  <img className="chat_avatar" src="/static/images/frog.gif" alt="Квалм" />
+                  <Qualm className="chat_avatar qualm-thinking" face="okay" />
                   <div className="chat_bubble chat_bubble_ai">
                     <span className="chat_typing" aria-label="печатает">
                       <span /> <span /> <span />

@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faGlobe } from "@fortawesome/free-solid-svg-icons";
@@ -9,7 +9,10 @@ import quizzes from "../data/quizzes";
 
 export default function Tests() {
   usePageStyles(css);
-  useTitle("тесты");
+  useTitle("Тесты");
+  const [query, setQuery] = useState("");
+  const matches = quizzes.filter(q => [q.title, q.intro, q.card.essence].join(" ")
+    .toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
     <>
@@ -18,22 +21,28 @@ export default function Tests() {
           <div className="text_t">
             <h4>Психологические тесты</h4>
           </div>
-          <div className="text">
-            <p>Научно обоснованные опросники и авторские тесты для самонаблюдения. Все можно пройти бесплатно.</p>
-            <p>Тесты на психологическое состояние помогают заподозрить у себя какие-либо проблемы или расстройства, а также вместе со специалистом регулярно проверять их динамику.</p>
-            {quizzes.map((q) => (
-              <Fragment key={q.slug}>
+          <div className="catalog-intro">
+            <Link to="/fun" className="action">Развлекательные тесты и конструктор →</Link>
+            <p>Опросники и авторские тесты для самонаблюдения. Все тесты можно пройти бесплатно.</p>
+            <input type="search" aria-label="Поиск по тестам" placeholder="Найти тест по теме или названию"
+              value={query} onChange={event => setQuery(event.target.value)} />
+            {!matches.length && <p role="status">Таких тестов пока нет. Попробуй другое слово.</p>}
+          </div>
+          <div className="catalog">
+            {matches.map(q => (
+              <article className="test" key={q.slug}>
+                <p className="duration">{q.card.duration}</p>
                 <h2>{q.title}</h2>
                 <p>{q.intro}</p>
-                <div className="test">
+                <details>
+                  <summary>О тесте</summary>
                   <p>{q.card.essence}</p>
                   <p>{q.card.result}</p>
-                  <p>{q.card.duration}</p>
-                  <Link className="test_web" to={`/tests/${q.slug}`}>
-                    пройти на сайте
-                  </Link>
-                </div>
-              </Fragment>
+                </details>
+                <Link className="test_web" aria-label={`Пройти тест «${q.title}»`} to={`/tests/${q.slug}`}>
+                  Пройти тест →
+                </Link>
+              </article>
             ))}
           </div>
         </div>
