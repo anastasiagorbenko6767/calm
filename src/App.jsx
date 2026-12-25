@@ -1,5 +1,8 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import Companion from "./components/Companion";
+import Messages from "./pages/Messages";
+import { Feedback } from "./components/ClubUI";
 import Header from "./components/Header";
 import ScrollToTop from "./components/ScrollToTop";
 import Home from "./pages/Home";
@@ -23,6 +26,24 @@ import Journal from "./pages/Journal";
 import { useAuth } from "./auth";
 import { dailyVisit } from "./api";
 import useLocalDay from "./hooks/useLocalDay";
+
+function Page({accountKey}) {
+  const {pathname}=useLocation();
+  const preference="calm:companion:"+(accountKey==="null"?"guest":accountKey);
+  const [walking,setWalking]=useState(()=>{
+    try{return localStorage.getItem(preference)!=="off";}catch{return true;}
+  });
+  function toggleCompanion(){
+    setWalking(!walking);
+    try{localStorage.setItem(preference,walking?"off":"on");}catch{}
+  }
+  return <>
+    <div key={pathname} className="page-transition">
+      <Outlet context={{walking,toggleCompanion}}/>
+    </div>
+    {walking && !/^\/(chat|messages\/[^/]+)\/?$/i.test(pathname) && <Companion key={'pet:'+pathname}/>}
+  </>;
+}
 
 function Layout() {
   const location = useLocation();
@@ -67,8 +88,8 @@ function Layout() {
     <>
       <ScrollToTop />
       <Header />
-      <div ref={pageRef} key={`${location.pathname}:${accountKey}`} className="page-transition">
-        <Outlet />
+      <div ref={pageRef}>
+        <Page key={accountKey} accountKey={accountKey}/>
       </div>
     </>
   );
@@ -80,9 +101,11 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/tests" element={<Tests />} />
-        <Route path="/fun" element={<Fun />} />
+        <Route path="/fun/:authorId?" element={<Fun />} />
+        <Route path="/messages/:id?" element={<Messages />} />
         <Route path="/play" element={<Play />} />
         <Route path="/people" element={<People />} />
+        <Route path="/feedback" element={<Feedback />} />
         <Route path="/admin" element={<Admin />} />
         <Route path="/tests/:slug" element={<Quiz />} />
         <Route path="/profile" element={<Profile />} />

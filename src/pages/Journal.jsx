@@ -5,7 +5,7 @@ import { useAuth } from "../auth";
 import useTitle from "../hooks/useTitle";
 import { moods } from "../data/moods";
 import MoodFace from "../components/MoodFace";
-import NoteEditor from "../components/NoteEditor";
+import NoteEditor, { Preview } from "../components/NoteEditor";
 import useLocalDay, { localDay as dayKey } from "../hooks/useLocalDay";
 import "../styles/journal.css";
 
@@ -228,6 +228,7 @@ function JournalContent({ user, token, onLock }) {
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [editing,setEditing]=useState(false);
   const [welcome, setWelcome] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -236,7 +237,7 @@ function JournalContent({ user, token, onLock }) {
 
   function handleError(err) {
     if (err.status === 403 || err.status === 401) onLock(err.message);
-    else setError(err.message);
+    else {setError(err.message);window.scrollTo(0,0);}
   }
   useEffect(() => {
     let active = true;
@@ -250,6 +251,8 @@ function JournalContent({ user, token, onLock }) {
       const existing = rows.find((entry) => entry.day === day);
       setEntries(rows);
       setPhrases(quotes);
+      setEditing(false);
+      setNotice("");
       setSelectedDay(day);
       setMood(existing?.mood || "");
       setNote(existing?.note || "");
@@ -261,6 +264,7 @@ function JournalContent({ user, token, onLock }) {
   }, [month, token, today]);
 
   function selectDay(day) {
+    setEditing(false);
     const existing = entries.find((entry) => entry.day === day);
     setSelectedDay(day);
     setMood(existing?.mood || "");
@@ -274,9 +278,11 @@ function JournalContent({ user, token, onLock }) {
     setError("");
     setNotice("");
     try {
-      const entry = await journalSave(token, selectedDay, nextMood, note);
+      const entry = await journalSave(token, selectedDay, nextMood, note, existing??null);
       setEntries((rows) => [...rows.filter((row) => row.day !== entry.day), entry]);
-      setMood(nextMood);
+      setNote(entry.note);
+      setMood(entry.mood);
+      setEditing(false);
       setNotice("Запись сохранена");
       if (first) setWelcome(false);
     } catch (err) {
@@ -290,10 +296,11 @@ function JournalContent({ user, token, onLock }) {
     if (!window.confirm("Удалить запись за этот день?")) return;
     setBusy(true);
     try {
-      await journalDelete(token, selectedDay);
+      await journalDelete(token, selectedDay, existing);
       setEntries((rows) => rows.filter((entry) => entry.day !== selectedDay));
       setMood("");
       setNote("");
+      setEditing(false);
       setNotice("Запись удалена");
     } catch (err) { handleError(err); }
     finally { setBusy(false); }
@@ -337,14 +344,25 @@ function JournalContent({ user, token, onLock }) {
               onMonth={(value) => { if (canNavigate()) setMonth(value); }}
               onDay={(day) => { if (day !== selectedDay && canNavigate()) selectDay(day); }} />
             <section className="journal-card journal-editor" key={selectedDay}>
-              <div className="journal-editor-heading"><MoodFace key={mood} mood={moodById[mood] || moodById.calm} /><div><h2>{selectedDay === today ? "Сегодня" : dateLabel(selectedDay)}</h2><small>Твоя запись</small></div></div>
+              <div className="journal-editor-heading"><MoodFace key={mood} mood={moodById[mood] || moodById.calm} /><div><h2>{selectedDay === today ? "Сегодня" : dateLabel(selectedDay)}</h2><small>{moodById[mood]?.label || "Дневник"}</small></div></div>
               {selectedPhrase && <blockquote className="journal-daily-quote"><small>✦ Фраза Квалма</small><p>«{selectedPhrase.phrase}»</p></blockquote>}
+              {!editing ? <div className="flow step">
+                {existing ? <>
+                  {existing.note ? <Preview note={existing.note}/> : <p>Настроение сохранено. Можно добавить заметку.</p>}
+                  <button className="journal-primary" onClick={()=>{setNotice("");setEditing(true);}}>Изменить</button>
+                </> : <>
+                  <p>Начать запись за этот день?</p>
+                  <button className="journal-primary" onClick={()=>{setNotice("");setEditing(true);}}>Начать запись</button>
+                </>}
+              </div> : <>
               <MoodChoices value={mood} onChoose={setMood} disabled={busy} />
               <NoteEditor key={existing ? "saved" : "draft"} note={note} disabled={busy} onChange={value=>{setNote(value);setNotice("");}}/>
               <div className="journal-actions">
                 <button className="journal-primary" disabled={busy || !mood} onClick={() => saveEntry()}>Сохранить</button>
+                <button className="journal-secondary" disabled={busy} onClick={()=>{if(canNavigate())selectDay(selectedDay);}}>Отмена</button>
                 {existing && <button className="journal-secondary" disabled={busy} onClick={removeEntry}>Удалить запись</button>}
               </div>
+              </>}
               {notice && <p role="status" className="journal-notice">{notice}</p>}
             </section>
           </> : <MoodStats entries={entries} month={month} />}

@@ -1,3 +1,4 @@
+import { diaryHandler } from "./telegram-diary.js";
 import { randomBytes } from "node:crypto";
 import quizzes from "../src/data/quizzes.js";
 import { computeResult } from "../src/lib/scoring.js";
@@ -8,9 +9,11 @@ const chatButton = button("Чат с Квалмом", "chat");
 const quizzesBySlug = new Map(quizzes.map((quiz) => [quiz.slug, quiz]));
 const sessionLifetime = 60 * 60 * 1000;
 
-export function createTelegramBot({ api, askQualm }) {
+export function createTelegramBot({ api, askQualm, link }) {
   const sessions = new Map();
   const menu = [[chatButton, catalogButton]];
+  if(link)menu.push([button("Мой дневник","diary"),button("Моя серия","today")],[button("Связать с Calm","link")]);
+  const handleDiary=link && diaryHandler({link,send,menu,api});
 
   async function send(chatId, text, rows = []) {
     let remaining = text;
@@ -117,6 +120,7 @@ export function createTelegramBot({ api, askQualm }) {
     if (message?.chat?.type !== "private" || !user || user.is_bot) return;
     const chatId = message.chat.id;
     const session = getSession(user.id);
+    if(handleDiary && await handleDiary({query,chatId,user,session,message}))return;
     if (query) return callback(query, chatId, session);
     const text = message.text?.trim();
     if (!text) return send(chatId, "Напишите сообщение или выберите действие.", menu);
@@ -124,7 +128,7 @@ export function createTelegramBot({ api, askQualm }) {
     switch (command) {
       case "/start":
       case "/help":
-        return send(chatId, "Я Квалм, помощник Calm. Здесь можно поговорить со мной или пройти тест. Контекст чата и незавершённые тесты временно хранятся на сервере бота. Переписка остаётся в Telegram. /reset сбрасывает контекст бота.", menu);
+        return send(chatId, "Я Квалм, помощник Calm. Здесь можно поговорить со мной или пройти тест. Через /link можно подключить дневник Calm, /diary добавляет запись, /today продлевает серию. Отключение — /unlink. Контекст чата и незавершённые тесты временно хранятся на сервере бота. Переписка остаётся в Telegram. /reset сбрасывает контекст бота.", menu);
       case "/tests": return showCatalog(chatId);
       case "/chat":
         session.quiz = null;
@@ -133,7 +137,7 @@ export function createTelegramBot({ api, askQualm }) {
         sessions.delete(user.id);
         return send(chatId, "Контекст разговора и незавершённый тест сброшены.", menu);
       default:
-        if (command) return send(chatId, "Доступные команды: /chat, /tests и /reset.", menu);
+        if (command) return send(chatId, "Доступные команды: /chat, /tests, /link, /diary, /today, /unlink и /reset.", menu);
     }
     if (session.quiz) return send(chatId, "Выберите вариант под вопросом или вернитесь к чату.", [[chatButton]]);
     if (text.length > 2000) return send(chatId, "Отправьте сообщение длиной до 2000 символов.", menu);

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth";
 import useTitle from "../hooks/useTitle";
+import { icons } from "../data/club";
 import Qualm from "./Qualm";
 import { club } from "../api";
 
@@ -20,7 +21,7 @@ export function Avatar({profile}) {
   const {photo,face,frame,charm}=profile;
   return <span className={"portrait frame-"+frame}>
     {photo ? <img alt="" src={photo}/> : <Qualm face={face}/>}
-    <span aria-hidden="true">{({flower:"🌼",leaf:"🌱",stars:"✨",crown:"👑"})[charm]}</span>
+    <span aria-hidden="true">{icons[charm]}</span>
   </span>;
 }
 
@@ -39,15 +40,14 @@ export function Feedback({subject=""}) {
     } catch (e) {setStatus(e.message);}
     finally {setBusy(false);}
   }
-  return <details className="feedback">
-    <summary>{subject?"Пожаловаться":"Обратная связь"}</summary>
-    {user ? <form onSubmit={send} className="flow">
+  const form=user ? <form onSubmit={send} className="flow">
       <label>Сообщение администратору
         <textarea required rows="3" maxLength="1300" value={text} placeholder="Пожелание, ошибка или отзыв" onChange={e=>{setText(e.target.value); setStatus("");}}/>
       </label>
       <small>Не публикуется. Не указывай пароли и личные данные.</small>
       <button className="action" disabled={busy || !text.trim()}>Отправить</button>
       {status && <p role="status">{status}</p>}
-    </form>:<Link to="/login">Войти и оставить отзыв</Link>}
-  </details>;
+    </form>:<Link to="/login">Войти и оставить отзыв</Link>;
+  if(!subject)return <Space title="Обратная связь" privatePage><section className="sheet">{form}</section></Space>;
+  return <details className="feedback"><summary>Пожаловаться</summary>{form}</details>;
 }

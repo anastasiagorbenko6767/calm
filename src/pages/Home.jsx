@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import usePageStyles from "../hooks/usePageStyles";
 import useTitle from "../hooks/useTitle";
 import useLocalDay from "../hooks/useLocalDay";
@@ -12,8 +12,7 @@ import Activities from "../components/Activities";
 import Pond from "../components/Pond";
 import Qualm from "../components/Qualm";
 import Breathing from "../components/Breathing";
-import Companion from "../components/Companion";
-import { Feedback } from "../components/ClubUI";
+
 import css from "../styles/home.css?inline";
 
 export default function Home() {
@@ -26,16 +25,7 @@ export default function Home() {
     weekday: "long", day: "numeric", month: "long"
   });
   const [breathing, setBreathing] = useState(false);
-  const preference = "calm:companion:" + (user?.id ?? "guest");
-  const [walking, setWalking] = useState(() => {
-    try { return localStorage.getItem(preference) !== "off"; }
-    catch { return true; }
-  });
-  function toggleCompanion() {
-    setWalking(!walking);
-    try { localStorage.setItem(preference, walking ? "off" : "on"); }
-    catch { /* The switch still works for this visit. */ }
-  }
+  const {walking,toggleCompanion}=useOutletContext();
   const [collected, setCollected] = useState(null);
   const [phraseError, setPhraseError] = useState("");
   useEffect(() => {
@@ -67,8 +57,8 @@ export default function Home() {
           <time dateTime={day} data-keep-clear><FontAwesomeIcon icon={faSun} /><span>{date}</span></time>
           <h1 data-keep-clear>Как ты сегодня?</h1>
           <div className="home-actions">
-            <Link to="/journal" className="home-primary"><FontAwesomeIcon icon={faBookOpen} />Дневник настроения</Link>
-            <Link to="/chat" className="home-secondary"><FontAwesomeIcon icon={faCommentDots} />Чат с Квалмом</Link>
+            <Link to="/chat" className="home-primary feature-chat"><FontAwesomeIcon icon={faCommentDots} />Чат с Квалмом</Link>
+            <Link to="/journal" className="home-secondary"><FontAwesomeIcon icon={faBookOpen} />Дневник настроения</Link>
           </div>
           <div key={day} className="daily" data-keep-clear>
             <div className="daily-label"><span aria-hidden="true">✦</span> Фраза дня от Квалма</div>
@@ -90,17 +80,16 @@ export default function Home() {
         </div>
         <Activities breathe={() => setBreathing(true)} />
         <div className="companion-help">
-          <span id="companion-help" data-keep-clear>{walking ? "Перетащи Мини-Квалма или коснись его, чтобы сменить эмоцию." : "Включи Мини-Квалма, чтобы он гулял по главной."}</span>
+          <span id="companion-help" data-keep-clear>{walking ? "Перетащи Мини-Квалма или коснись его, чтобы сменить эмоцию." : "Включи Мини-Квалма, чтобы он гулял по приложению."}</span>
         </div>
       </section>
       <section className="discover">
         <Link to="/play"><Qualm face="amazing" /><div><strong>Поляна Квалма</strong><small>Игра на память и практики</small></div></Link>
         <Link to="/fun"><Qualm face="good" flower/><div><strong>Тесты для настроения</strong><small>Пройти или придумать свой</small></div></Link>
-        <Link to="/people"><Qualm face="okay" /><div><strong>Знакомства</strong><small>Найти общие интересы</small></div></Link>
+        <Link to="/messages"><Qualm face="okay" /><div><strong>Сообщения</strong><small>Приветствия и чаты</small></div></Link>
       </section>
-      <Feedback/>
       {breathing && <Breathing onDismiss={() => setBreathing(false)} />}
-      {walking && !breathing && <Companion />}
+
     </main>
   );
 }

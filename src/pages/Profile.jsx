@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import TelegramSettings from "../components/TelegramSettings";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBookOpen,faCommentDots,faChartSimple,faUserGear,faLock,faShieldHalved,faFire,faQuoteLeft } from "@fortawesome/free-solid-svg-icons";
+import { PinSettings } from "../components/AppGate";
+import ProfileLabel from "../components/ProfileLabel";
+import { phraseForDay } from "../data/dailyPhrases";
 import ProfileCard from "../components/ProfileCard";
 import Shell from "../components/Shell";
 import History from "../components/History";
 import { useAuth } from "../auth";
 import { changePassword, deleteAccount, logout, resendVerification, updateProfile, dailyStats } from "../api";
 import useLocalDay from "../hooks/useLocalDay";
+
+const plural = new Intl.PluralRules("ru");
+const dayCount=n=>({one:"день",few:"дня",many:"дней"}[plural.select(n)]||"дней");
+const phraseCount=n=>({one:"фраза",few:"фразы",many:"фраз"}[plural.select(n)]||"фраз");
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
 
@@ -128,8 +138,25 @@ export default function Profile() {
 
   return (
     <Shell title="профиль" heading="Мой профиль">
-      <ProfileCard user={user}/>
-      <details className="account-info"><summary>Данные аккаунта и выход</summary>
+      <div className="account-stack">
+      <ProfileCard user={user}>
+        <div className="profile-daily">
+          <div className="profile-numbers">
+            <span><FontAwesomeIcon icon={faFire}/><b>{activity?.streak??"—"}</b> <small>{dayCount(activity?.streak)} подряд</small></span>
+            <span><FontAwesomeIcon icon={faQuoteLeft}/><b>{activity?.phrases??"—"}</b> <small>{phraseCount(activity?.phrases)} в коллекции</small></span>
+          </div>
+          <blockquote><small>Фраза дня</small>«{phraseForDay(day)}»</blockquote>
+          {activityError&&<p>Не удалось загрузить активность.</p>}
+        </div>
+      </ProfileCard>
+      <div className="quick-profile">
+        <Link to="/messages"><FontAwesomeIcon icon={faCommentDots}/>Сообщения</Link>
+        <Link to="/journal"><FontAwesomeIcon icon={faBookOpen}/>Дневник</Link>
+      </div>
+      <details><ProfileLabel icon={faChartSimple}>Результаты тестов</ProfileLabel><History/></details>
+      <TelegramSettings user={user}/>
+      <details><ProfileLabel icon={faLock}>PIN для входа в Calm</ProfileLabel><PinSettings/></details>
+      <details className="account-info"><ProfileLabel icon={faUserGear}>Аккаунт и выход</ProfileLabel>
       <div className="quiz profile_card">
         <p className="profile_name">{user.name || "Без имени"}</p>
         <p className="profile_meta">{user.email}</p>
@@ -154,18 +181,7 @@ export default function Profile() {
       </div>
 
       </details>
-      <h2>Моя активность</h2>
-      <div className="quiz profile-activity">
-        <div><span aria-hidden="true">🔥</span><strong>{activity?.streak ?? "—"}</strong><p>Дней подряд</p></div>
-        <div><span aria-hidden="true">✦</span><strong>{activity?.phrases ?? "—"}</strong><p>Фраз собрано</p></div>
-        <p className="profile-activity-note">{activityError ? "Не удалось загрузить активность." : "Заходи каждый день и открывай фразу Квалма на главной."}</p>
-        <Link className="quiz_back" to="/journal">Мой календарь →</Link>
-      </div>
-
-      <h2>Мои результаты</h2>
-      <History />
-
-      <h2>Настройки</h2>
+      <details><ProfileLabel icon={faShieldHalved}>Имя и безопасность</ProfileLabel>
       <div className="quiz">
         <form className="form" onSubmit={saveName}>
           <label htmlFor="pname">Имя</label>
@@ -214,6 +230,8 @@ export default function Profile() {
             </button>
           </div>
         </form>
+      </div>
+      </details>
       </div>
     </Shell>
   );

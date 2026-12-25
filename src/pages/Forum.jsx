@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { fetchTopic, fetchTopics, publishReply, publishTopic } from "../api";
+import { club, fetchTopic, fetchTopics, publishReply, publishTopic } from "../api";
 import { useAuth } from "../auth";
 import useTitle from "../hooks/useTitle";
 import { Feedback } from "../components/ClubUI";
@@ -50,6 +50,28 @@ export default function Forum() {
   const [body, setBody] = useState("");
   const [replyTo, setReplyTo] = useState(null);
   const editor = useRef(null);
+  const panel = useRef(null);
+  function compose(post){
+    setReplyTo(post);
+    panel.current.open=true;
+    editor.current?.focus();
+    panel.current.scrollIntoView({block:"center"});
+  }
+  async function moderate(post,topic=false){
+    if(!confirm(topic?"Удалить тему вместе со всеми ответами?":"Удалить только этот ответ? Вложенные ответы останутся."))return;
+    setBusy(true);setError("");setNotice("");
+    try{
+      await club(user,"admin/"+(topic?"topics/":"replies/")+post.id,undefined,"DELETE");
+      if(topic)navigate("/forum",{replace:true});
+      else{
+        setData(current=>({...current,items:current.items.filter(p=>p.id!==post.id)
+          .map(p=>p.parentId===post.id?{...p,parentId:post.parentId}:p)}));
+        if(replyTo?.id===post.id)setReplyTo(null);
+        setNotice("Ответ удалён.");
+      }
+    }catch(e){setError(e.message);}
+    finally{setBusy(false);}
+  }
 
   useEffect(() => {
     let active = true;
@@ -82,6 +104,7 @@ export default function Forum() {
         await publishReply(id, body, replyTo?.id ?? null);
         setBody("");
         setReplyTo(null);
+        panel.current.open=false;
         setNotice("Ответ опубликован.");
         const last = data.items.at(-1)?.id;
         const result = await fetchTopic(id, last);
@@ -97,77 +120,55 @@ export default function Forum() {
     }
   }
 
+  const repliesById=new Map(data?.items.map(p=>[p.id,p]));
   return (
     <main className="forum">
-      {!id && <div className="actions"><Link to="/people">Знакомства</Link><Link to="/fun">Тесты участников</Link>
-        {user?.admin && <Link to="/admin">Управление форумом</Link>}</div>}
-      {id && <Link className="forum-back" to="/forum">← Все обсуждения</Link>}
-      <div className="forum-panel">
-        <h1>{data?.topic?.title || (id ? "Обсуждение" : "Форум")}</h1>
-        {data?.topic ? (
-          <>
-            <PostMeta post={data.topic} />
-            <p className="forum-body">{data.topic.body}</p>
-          </>
-        ) : !id && <p>Задайте вопрос или поделитесь опытом.</p>}
+      <div className="forum-nav"><Link to={id?"/forum":"/"}>{id?"← Все обсуждения":"← Главная"}</Link>
       </div>
-      {error && <p className="forum-panel" role="alert">{error}</p>}
-      {!data && !error && <p className="forum-panel" role="status">Загрузка…</p>}
-      {data && (
-        <>
-          <section className="forum-panel">
-            <h2>{id ? "Ответы" : "Темы"}</h2>
-            {!data.items.length && <p>{id ? "Ответов пока нет." : "Тем пока нет."}</p>}
-            {id ? threadOrder(data.items).map(({ post, depth }) => (
-              <article
-                className={depth ? "forum-post is-reply" : "forum-post"}
-                key={post.id}
-                id={`reply-${post.id}`}
-                style={{ "--reply-indent": `min(${Math.min(depth, 4) * 0.9}rem, 12%)` }}
-              >
-                <PostMeta post={post} />
-                {post.parentId && <a className="forum-meta" href={`#reply-${post.parentId}`}>К комментарию №{post.parentId}</a>}
-                <p className="forum-body">{post.body}</p>
-                {user && (
-                  <button className="forum-reply" type="button" disabled={busy} onClick={() => {
-                    setReplyTo(post);
-                    editor.current?.focus();
-                  }}>Ответить</button>
-                )}
-              </article>
-            )) : data.items.map((post) => (
-              <article className="forum-post" key={post.id}>
-                <h3><Link to={`/forum/${post.id}`}>{post.title}</Link></h3>
-                <PostMeta post={post} />
-                <p className="forum-meta">Ответов: {post.replyCount}</p>
-              </article>
-            ))}
-            {data.next && <button type="button" disabled={busy} onClick={loadMore}>Показать ещё</button>}
-          </section>
-          {user ? (
-            <form className="forum-panel forum-form" onSubmit={submit}>
-              <h2>{id ? "Написать ответ" : "Новая тема"}</h2>
-              {replyTo && (
-                <div>
-                  <p>Ответ на <a href={`#reply-${replyTo.id}`}>комментарий №{replyTo.id}</a> ({replyTo.author || "Участник"})</p>
-                  <button type="button" disabled={busy} onClick={() => setReplyTo(null)}>Отменить ответ на комментарий</button>
-                </div>
-              )}
-              <p>Публикации видны всем. Не указывайте личные данные в сообщениях.</p>
-              {!id && <label>Заголовок<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></label>}
-              <label>
-                {id ? "Ваш ответ" : "Текст вопроса"}
-                <textarea ref={editor} required maxLength={5000} rows={5} value={body} onChange={(e) => setBody(e.target.value)} />
-              </label>
-              <button disabled={busy || !body.trim() || (!id && !title.trim())}>Опубликовать</button>
-              {notice && <p role="status">{notice}</p>}
+      <section className="sheet forum-stream">
+        <div className="stream-intro">
+          <h1>{data?.topic?.title || (id?"Обсуждение":"Форум")}</h1>
+          {data?.topic?<><PostMeta post={data.topic}/><p className="forum-body">{data.topic.body}</p>
+            {user?.admin&&<button className="remove-post" disabled={busy} onClick={()=>moderate(data.topic,true)}>Удалить тему</button>}
+          </>:!id&&<p>Задай вопрос или поделись опытом.</p>}
+        </div>
+        {error&&<p role="alert">{error}</p>}
+        {notice&&<p role="status">{notice}</p>}
+        {!data&&!error&&<p role="status">Загрузка…</p>}
+        {data&&<>
+          {user?<details className="forum-editor" ref={panel} onToggle={e=>{if(!e.currentTarget.open)setReplyTo(null);}}>
+            <summary>{id?"Написать ответ":"+ Новая тема"}</summary>
+            <form className="flow step" onSubmit={submit}>
+              {replyTo&&<div className="quoting">
+                <a href={"#reply-"+replyTo.id}>Ответ для {replyTo.author||"участника"} · {replyTo.body.slice(0,90)}</a>
+                <button className="soft" type="button" aria-label="Отменить цитирование" onClick={()=>setReplyTo(null)}>×</button>
+              </div>}
+              {!id&&<label>Заголовок<input required maxLength={120} value={title} onChange={e=>setTitle(e.target.value)}/></label>}
+              <textarea aria-label="Текст" placeholder={id?"Что думаешь об этом?":"О чём хочешь поговорить?"} ref={editor} required maxLength={5000} rows={4} value={body} onChange={e=>setBody(e.target.value)}/>
+              <small>Сообщения видны всем. Не указывай личные данные.</small>
+              <button className="action" disabled={busy||!body.trim()||(!id&&!title.trim())}>Опубликовать</button>
             </form>
-          ) : user === null && (
-            <p className="forum-panel"><Link to="/login">Войдите в профиль</Link>, чтобы участвовать в обсуждении.</p>
-          )}
-        </>
-      )}
-      <Feedback subject={id ? "Тема №"+id : ""}/>
+          </details>:user===null&&<Link to="/login">Войти в профиль, чтобы написать</Link>}
+          <h2>{id?"Ответы":"Обсуждения"}</h2>
+          {!data.items.length&&<p>{id?"Ответов пока нет.":"Тем пока нет."}</p>}
+          {id?threadOrder(data.items).map(({post,depth})=>(
+            <article key={post.id} id={"reply-"+post.id} className={depth?"forum-post is-reply":"forum-post"} style={{"--indent":Math.min(depth,4)*10+"px"}}>
+              <PostMeta post={post}/>
+              {post.parentId&&<a className="reply-to" href={"#reply-"+post.parentId}>↳ {repliesById.get(post.parentId)?.author||"Исходное сообщение"}</a>}
+              <p className="forum-body">{post.body}</p>
+              {user&&<button className="forum-reply" type="button" disabled={busy} onClick={()=>compose(post)}>Ответить</button>}
+              {user?.admin&&<button className="remove-post" disabled={busy} onClick={()=>moderate(post)}>Удалить ответ</button>}
+            </article>
+          )):data.items.map(post=>(
+            <Link className="topic-line" to={"/forum/"+post.id} key={post.id}>
+              <div><h3>{post.title}</h3><PostMeta post={post}/></div>
+              <span aria-label={"Ответов "+post.replyCount}>{post.replyCount} ›</span>
+            </Link>
+          ))}
+          {data.next&&<button className="soft" disabled={busy} onClick={loadMore}>Показать ещё</button>}
+          {id&&<Feedback subject={"Тема №"+id}/>}
+        </>}
+      </section>
     </main>
   );
 }

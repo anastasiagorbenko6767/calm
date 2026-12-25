@@ -2,25 +2,50 @@ export const interests = ["Книги", "Музыка", "Кино", "Игры", 
 export const faces = ["good", "amazing", "okay", "meh", "bad", "awful"];
 export const frames = [
   ["mint", "Мята"], ["sky", "Небо"], ["peach", "Персик"],
+  ["lagoon","Лагуна"],["rose","Шиповник"],["night","Ночь"],["honey","Мёд"],["berry","Смородина"],
   ["gold", "Рассвет", "3 фразы дня"], ["lilac", "Сирень", "Создать тест"]
 ];
 export const charms = [
   ["none", "Без украшения"], ["flower", "Ромашка"], ["leaf", "Листочек"],
+  ["moon","Луна"],["heart","Сердце"],["bow","Бант"],["butterfly","Бабочка"],["mushroom","Гриб"],["sun","Солнце"],
   ["crown", "Корона", "Пройти «Хор пруда»"], ["stars", "Созвездие", "7 фраз дня"]
 ];
 
-export function validQuiz(q) {
-  const clean = (s, max) => typeof s === "string" && s.trim() && s.length <= max;
-  return !!(q && clean(q.title, 80) && Array.isArray(q.results) && q.results.length >= 2 && q.results.length <= 4 &&
-    q.results.every(s => clean(s, 220)) && new Set(q.results.map(s=>s.trim())).size === q.results.length &&
-    Array.isArray(q.questions) && q.questions.length >= 2 && q.questions.length <= 10 &&
-    q.questions.every(row => Array.isArray(row) && row.length === q.results.length+1 &&
-      row.every(s=>clean(s,120)) && new Set(row.slice(1).map(s=>s.trim())).size === q.results.length));
+export const covers = {forest:"Роща",dusk:"Закат",lake:"Озеро",mist:"Туман",aurora:"Сияние",lilies:"Кувшинки"};
+export const icons = {flower:"🌼",leaf:"🌱",stars:"✨",crown:"👑",moon:"🌙",heart:"💚",bow:"🎀",butterfly:"🦋",mushroom:"🍄",sun:"☀️"};
+
+// Старые тесты хранили массив строк, где порядок ответов соответствовал результатам.
+export function normalizeQuiz(q) {
+  return {...q,results:q.results.map(r=>typeof r==="string"?{text:r}:r),
+    questions:q.questions.map(row=>Array.isArray(row)?{text:row[0],options:row.slice(1).map((text,result)=>({text,result}))}:row)};
 }
 
-// Every answer column contributes to one result. In a tie, the latest matching answer wins.
+const text=(s,n)=>typeof s==="string" && s.trim() && s.length<=n;
+const image=s=>s==null || s==="" || (typeof s==="string" && s.length<=200000 && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(s));
+const distinct=arr=>new Set(arr.map(x=>JSON.stringify([x.text?.trim()||"",x.image||""]))).size===arr.length;
+const item=(x,max)=>x && image(x.image) && (text(x.text,max) || (!!x.image && (x.text==null||x.text==="")));
+
+export function validResults(list){
+  return Array.isArray(list) && list.length>=2 && list.every(x=>item(x,400)) && distinct(list);
+}
+export function validQuestion(row,count){
+  return !!(row && text(row.text,240) && image(row.image) && Array.isArray(row.options) && row.options.length>=2 &&
+    row.options.every(o=>item(o,160) && Number.isInteger(o.result) && o.result>=0 && o.result<count) && distinct(row.options));
+}
+export function validQuiz(input) {
+  if(!Array.isArray(input?.results)||!Array.isArray(input.questions))return false;
+  const q=normalizeQuiz(input);
+  return !!(text(q.title,80) && typeof (q.description??"")==="string" && (q.description||"").length<=500 && image(q.cover) &&
+    validResults(q.results) && q.questions.length>=2 && q.questions.every(row=>validQuestion(row,q.results.length)));
+}
+
 export function outcome(answers) {
-  const counts = [0,0,0,0];
-  for (const index of answers) counts[index]++;
-  return answers.findLast(index => counts[index] === Math.max(...counts));
+  const counts=new Map();
+  let best=0, winner;
+  for(const index of answers){
+    const score=(counts.get(index)||0)+1;
+    counts.set(index,score);
+    if(score>=best){best=score;winner=index;}
+  }
+  return winner;
 }

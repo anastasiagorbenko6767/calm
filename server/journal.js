@@ -1,3 +1,4 @@
+import { linkRoutes } from "./telegram-link.js";
 import { Router } from "express";
 import { createHash, randomBytes } from "node:crypto";
 import { moods } from "../src/data/moods.js";
@@ -52,6 +53,19 @@ export function createJournal(db, requireAccount, hashPassword, checkPassword, i
   `);
   const remove = db.prepare("DELETE FROM journal_entries WHERE account_id = ? AND day = ?");
 
+  // A Telegram message may have been appended since the calendar was opened.
+  const currentEntry=db.prepare("SELECT mood,note FROM journal_entries WHERE account_id=? AND day=?");
+  const changeEntry=db.transaction((id,body,deleting)=>{
+    if(Object.hasOwn(body,"previous")){
+      const current=currentEntry.get(id,body.day);
+      if(current?.note!==body.previous?.note || current?.mood!==body.previous?.mood)return false;
+    }
+    if(deleting)remove.run(id,body.day);
+    else save.run(id,body.day,body.mood,body.note);
+    return true;
+  });
+  const conflict=res=>res.status(409).json({error:"Запись уже изменилась в Telegram или на другом устройстве. Скопируй свой текст и открой дневник заново."});
+
   function grant(req, res) {
     const token = randomBytes(32).toString("hex");
     const expiresAt = Date.now() + lifetime;
@@ -69,6 +83,7 @@ export function createJournal(db, requireAccount, hashPassword, checkPassword, i
     next();
   }
 
+  linkRoutes(router,db,requireUnlock);
   router.get("/status", (req, res) => res.json({ configured: !!getPin.get(req.account.id) }));
   router.post("/setup", async (req, res) => {
     const { pin } = req.body || {};
@@ -129,12 +144,12 @@ export function createJournal(db, requireAccount, hashPassword, checkPassword, i
     if (!validDate(day) || !moodIds.has(mood) || typeof note !== "string" || note.length > 5000) {
       return res.status(400).json({ error: "Проверьте дату, настроение и длину записи (до 5000 символов)." });
     }
-    save.run(req.account.id, day, mood, note);
+    if(!changeEntry.immediate(req.account.id,req.body,false))return conflict(res);
     res.json({ day, mood, note });
   });
   router.post("/delete", requireUnlock, (req, res) => {
     if (!validDate(req.body?.day)) return res.status(400).json({ error: "Некорректная дата." });
-    remove.run(req.account.id, req.body.day);
+    if(!changeEntry.immediate(req.account.id,req.body,true))return conflict(res);
     res.status(204).end();
   });
   return router;

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faUser, faBars, faXmark, faChevronDown } from "@fortawesome/free-solid-svg-icons";
+import { faUser, faBars, faXmark, faChevronDown, faUserGroup, faEnvelope, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
+import { Bell } from "../pages/Messages";
 import { useAuth } from "../auth";
 
 export default function Header() {
@@ -55,7 +56,6 @@ export default function Header() {
           <NavLink to="/tests">Тесты</NavLink>
           <NavLink to="/journal">Дневник</NavLink>
           <NavLink to="/forum">Форум</NavLink>
-          <NavLink to="/people">Знакомства</NavLink>
           <NavLink to="/fun" className="nav-mobile">Тесты для настроения</NavLink>
           <NavLink to="/play" className="nav-mobile">Поляна Квалма</NavLink>
           <div className="psych-menu">
@@ -68,7 +68,13 @@ export default function Header() {
             </div>}
           </div>
           <NavLink to="/chat" className="nav-chat">Чат с Квалмом</NavLink>
+          {menu&&<div className="menu-extra">
+            <NavLink to="/people"><FontAwesomeIcon icon={faUserGroup}/>Знакомства</NavLink>
+            <NavLink to="/feedback"><FontAwesomeIcon icon={faEnvelope}/>Обратная связь</NavLink>
+            {user?.admin&&<NavLink to="/admin"><FontAwesomeIcon icon={faShieldHalved}/>Управление форумом</NavLink>}
+          </div>}
         </nav>
+        {user&&<Bell key={user.id}/>}
         <NavLink className="nav-profile" to={user ? "/profile" : "/login"}>
           <FontAwesomeIcon icon={faUser} /> {user ? "Профиль" : "Войти"}
         </NavLink>

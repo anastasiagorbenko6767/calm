@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import Qualm from "./Qualm";
 
 function Lotus({ x, y, size }) {
@@ -30,12 +29,6 @@ function Bank({ x, scale }) {
 }
 
 export default function Pond() {
-  const [wave, setWave] = useState(false);
-  useEffect(() => {
-    if (!wave) return;
-    const timer = setTimeout(() => setWave(false), 1550);
-    return () => clearTimeout(timer);
-  }, [wave]);
   return (
     <div className="pond">
       <svg className="pond-scene" viewBox="0 0 700 450" aria-hidden="true">
@@ -97,10 +90,7 @@ export default function Pond() {
         {[[143,211],[193,295],[553,201],[591,163],[324,398],[442,77]].map(([x,y],i) =>
           <path key={x} className="pond-spark" style={{animationDelay: -i*.6+"s"}} fill="#fffad5" d={`M${x} ${y}q1 10 9 11q-8 1 -9 11q-1 -10 -9 -11q8 -1 9 -11`} />)}
       </svg>
-      <button type="button" className="pond-friend" aria-label="Помахать Квалму" title="Помахать Квалму"
-        onClick={() => setWave(true)}>
-        <Qualm face={wave ? "amazing" : "good"} className={wave ? "qualm-wave" : ""} />
-      </button>
+      <div className="pond-friend" data-keep-clear><Qualm face="good"/></div>
     </div>
   );
 }

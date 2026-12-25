@@ -3,10 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#205744" />
+    <link rel="icon" type="image/png" href="/static/images/frog.png" />
+    <style>
+      html { background:#205744 }
+      body { margin:0 }
+      #boot-qualm { position:fixed; top:50%; left:50%; width:clamp(150px,40vw,195px); transform:translate(-50%,-50%) }
+    </style>
     <title>Calm</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><img id="boot-qualm" alt="Загружаем Calm" src="/static/images/frog.png" /></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

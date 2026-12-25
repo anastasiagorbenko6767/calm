@@ -2,7 +2,7 @@
   "appId": "com.calm.psychology",
   "appName": "Calm",
   "webDir": "dist",
-  "bundledWebRuntime": false,
+  "backgroundColor": "#205744",
   "server": {
     "androidScheme": "https"
   },

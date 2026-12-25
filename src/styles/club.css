@@ -1,6 +1,6 @@
 /* Forest background, mint paper and warm accents. */
 :root { --paper:#d8ebd3; --light:#ebf6e1; --cream:#f2f9dd; }
-.header,.header .nav-links.is-open,.nav-sub { background:#173f35f5; color:var(--cream); }
+.header,.header .nav-links.is-open,.nav-sub { background:#173f35; color:var(--cream); }
 .header .nav-profile:hover,.header .nav-profile.active { background:#26614e; }
 .header .logo svg { filter:brightness(1.42); }
 .header .nav-sub a:hover,.header .nav-links .active,.header .nav-links :is(button,a):hover { background:#c7e9be; color:#103e31; }

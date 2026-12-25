@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import Qualm from "./Qualm";
 import {faces} from "../data/club";
 
-const obstacles = "header, .home button, .home a, [data-keep-clear], .home summary, .home textarea";
+const obstacles = "header, #root :is(button,a,summary,input,textarea,select,label,[data-keep-clear],[role=button],.portrait,.note-preview,.stats-strip,h1,h2,h3,h4,p,small,.quiz-art,.journal-editor-heading,.journal-chat-bubble,.forum-body,.chips,.test-cover)";
 const clamp = (n,low,high) => Math.max(low,Math.min(n,high));
 function bounds(r) {
   const edge=r+3;
@@ -51,11 +51,11 @@ export default function Companion(){
       const r=pet.offsetWidth/2;
       const next=landing(target,r);
       const old=pet.getBoundingClientRect();
-      const dx=target.x, dy=target.y;
-      const dest=next||{x:clamp(dx,r+2,innerWidth-r-2),y:clamp(dy,90+r,innerHeight-r-2)};
+      const dest=next||{x:innerWidth-r-4,y:bounds(r).top};
       const shouldJump=point && animate && !reduce.matches && pet.animate;
       flight?.cancel();
       pet.style.pointerEvents=next?"auto":"none";
+      pet.classList.toggle("no-space",!next);
       place(dest);
       if(shouldJump){
         const x=dest.x-r, y=dest.y-r;
@@ -96,21 +96,24 @@ export default function Companion(){
       move(point);
     }
     function call(e){
-      if(e.target.closest(".home") && !e.target.closest(obstacles) && !window.getSelection()?.toString()){
+      if(e.target.closest("main") && !e.target.closest(obstacles) && !window.getSelection()?.toString()){
         change(i=>(i+1)%faces.length);
         move({x:e.clientX,y:e.clientY});
       }
     }
     const observer=new ResizeObserver(reflow);
-    observer.observe(document.querySelector(".home"));
+    const page=document.querySelector(".page-transition");
+    observer.observe(page);
+    const changes=new MutationObserver(reflow);
+    changes.observe(page,{childList:true,subtree:true});
     move({x:innerWidth*.85,y:innerHeight*.54});
-    const listeners=[[window,"scroll",reflow],[window,"resize",reflow],[document,"visibilitychange",reflow],
+    const listeners=[[window,"scroll",reflow],[window,"resize",reflow],[page,"animationend",reflow],[document,"visibilitychange",reflow],
       [document,"click",call],[reduce,"change",reflow],[pet,"pointerdown",down],[pet,"pointermove",pointer],
       [pet,"pointerup",end],[pet,"pointercancel",end],[pet,"lostpointercapture",end],[pet,"focus",schedule],[pet,"blur",schedule]];
     listeners.forEach(([target,name,fn])=>target.addEventListener(name,fn));
     return ()=>{
       listeners.forEach(([target,name,fn])=>target.removeEventListener(name,fn));
-      observer.disconnect();cancelAnimationFrame(frame);clearTimeout(timer);flight?.cancel();
+      changes.disconnect();observer.disconnect();cancelAnimationFrame(frame);clearTimeout(timer);flight?.cancel();
     };
   },[]);
   return createPortal(<button type="button" ref={ref} className="companion"

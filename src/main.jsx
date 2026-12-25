@@ -1,17 +1,26 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import AppGate from "./components/AppGate";
 import App from "./App.jsx";
 import { AuthProvider } from "./auth";
 import "./styles/theme.css";
 import "./styles/navigation.css";
 import "./styles/club.css";
+import "./styles/qualm-actions.css";
+import "./styles/update.css";
+
+// The first screen must render even when Google Fonts is unreachable.
+const fonts=document.createElement("link");
+fonts.rel="stylesheet";
+fonts.href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Source+Code+Pro:wght@300;400;600;700&display=swap";
+requestAnimationFrame(()=>document.head.appendChild(fonts));
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <AppGate><App /></AppGate>
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>

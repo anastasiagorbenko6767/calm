@@ -19,7 +19,7 @@ function inline(line,depth=0){
     return <Tag key={key}>{inline(text.slice(marker.length,-marker.length),depth+1)}</Tag>;
   });
 }
-function Preview({note}){
+export function Preview({note}){
   return <div className="note-preview">{note.split("\n").map((line,i)=>{
     const text=inline(line.slice(2));
     if(line.startsWith("# "))return <h3 key={i}>{text}</h3>;
@@ -29,7 +29,7 @@ function Preview({note}){
   })}</div>;
 }
 export default function NoteEditor({note,onChange,disabled}){
-  const [preview,setPreview]=useState(Boolean(note));
+  const [preview,setPreview]=useState(false);
   const [message,setMessage]=useState("");
   const input=useRef(null);
   const history=useRef({before:[],after:[]});

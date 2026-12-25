@@ -66,7 +66,7 @@ function Chorus(){
     }
     setPhase("won");
   }
-  const status={start:"Запомни, в каком порядке загораются кувшинки, и повтори. Всего пять раундов, время не ограничено.",watch:"Смотри внимательно",turn:"Твой ход",retry:"Попробуем этот раунд ещё раз?",won:"Ты собрал весь хор!",loading:"Секунду…"};
+  const status={start:"Запомни, в каком порядке загораются кувшинки, и повтори. Всего пять раундов, время не ограничено.",watch:"Запомни подсвеченные номера",turn:"Теперь нажимай в том же порядке",retry:"Попробуем этот раунд ещё раз?",won:"Ты собрал весь хор!",loading:"Секунду…"};
   return <section className="sheet flow">
     <h2>Хор пруда</h2>
     <small>Раунд {level-1} из 5 · за победу открывается корона</small>
@@ -84,15 +84,21 @@ function Chorus(){
 }
 
 export default function Play(){
-  const [sensesMode,setSensesMode]=useState(false);
+  const [mode,setMode]=useState("");
   const [breath,setBreath]=useState(false);
-  return <Space title="Поляна Квалма" subtitle="Можно поиграть на память или сделать небольшую паузу.">
-    <div className="chips">
-      <button aria-pressed={!sensesMode} onClick={()=>setSensesMode(false)}>Хор пруда</button>
-      <button aria-pressed={sensesMode} onClick={()=>setSensesMode(true)}>5 · 4 · 3 · 2 · 1</button>
-      <button onClick={()=>setBreath(true)}>Дыхание</button>
-    </div>
-    {sensesMode?<Senses/>:<Chorus/>}
+  return <Space title="Поляна Квалма" subtitle={mode?"":"Выбери, что хочется сделать сейчас."}>
+    {!mode ? <div className="meadow">
+      {[
+        ["breath","Подышать вместе","1 минута","Следуй за кругом. Вдохни, пока он растёт, и выдохни, когда он уменьшается.","good"],
+        ["senses","Вернуться в момент","5 шагов","Замечай предметы, звуки и ощущения вокруг по подсказкам Квалма.","okay"],
+        ["game","Хор пруда","5 раундов","Смотри, какие кувшинки загораются. Потом нажми на них в том же порядке.","amazing"]
+      ].map(([key,title,time,desc,face])=><button className="sheet" key={key} onClick={()=>key==="breath"?setBreath(true):setMode(key)}>
+        <Qualm face={face}/><span><small>{time}</small><strong>{title}</strong>{desc}</span><b>→</b>
+      </button>)}
+    </div>:<>
+      <button className="soft" onClick={()=>setMode("")}>← Выбрать занятие</button>
+      {mode==="game"?<Chorus/>:<Senses/>}
+    </>}
     {breath && <Breathing onDismiss={()=>setBreath(false)}/>}
   </Space>;
 }

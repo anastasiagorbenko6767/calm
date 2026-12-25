@@ -70,6 +70,13 @@ async function request(method, path, body) {
 // результаты тестов
 export const saveResult = (slug, answers) => request("POST", "/api/results", { slug, answers });
 export const fetchResults = () => request("GET", "/api/results");
+export const telegramStatus = () => request("GET","/api/journal/telegram");
+export const disconnectTelegram = account => request("DELETE","/api/journal/telegram",{account});
+export const connectTelegram = async (code,pin) => {
+  const {token}=await journalUnlock(pin,false);
+  try { await request("POST","/api/journal/telegram",{token,code,zone:timeZone()}); }
+  finally { await journalLock(token).catch(()=>{}); }
+};
 export const journalStatus = () => request("GET", "/api/journal/status");
 export const journalUnlock = (pin, setup) => request("POST", `/api/journal/${setup ? "setup" : "unlock"}`, { pin });
 export const journalResetPin = (pin, password) => request("POST", "/api/journal/reset-pin", { pin, password });
@@ -80,8 +87,8 @@ const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
 export const dailyVisit = () => request("POST", "/api/daily/visit", { timeZone: timeZone() });
 export const dailyPhrase = () => request("POST", "/api/daily/phrase", { timeZone: timeZone() });
 export const dailyStats = () => request("POST", "/api/daily/stats", { timeZone: timeZone() });
-export const journalSave = (token, day, mood, note) => request("POST", "/api/journal/entry", { token, day, mood, note });
-export const journalDelete = (token, day) => request("POST", "/api/journal/delete", { token, day });
+export const journalSave = (token, day, mood, note, previous) => request("POST", "/api/journal/entry", { token, day, mood, note, previous });
+export const journalDelete = (token, day, previous) => request("POST", "/api/journal/delete", { token, day, previous });
 export const deleteResult = (id) => request("DELETE", `/api/results/${id}`);
 export const deleteAllResults = () => request("DELETE", "/api/results");
 

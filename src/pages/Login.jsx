@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { PinSettings } from "../components/AppGate";
+import ProfileLabel from "../components/ProfileLabel";
+import { faLock } from "@fortawesome/free-solid-svg-icons";
 import Shell from "../components/Shell";
 import { useAuth } from "../auth";
 import { login, register } from "../api";
@@ -7,7 +10,8 @@ import { login, register } from "../api";
 export default function Login() {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
-  const [mode, setMode] = useState("login"); // login | register
+  const [params]=useSearchParams();
+  const [mode, setMode] = useState(params.get("mode")==="register"?"register":"login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -122,6 +126,7 @@ export default function Login() {
           )}
         </form>
       </div>
+      <details className="sheet guest-pin"><ProfileLabel icon={faLock}>PIN для входа в Calm</ProfileLabel><PinSettings/></details>
     </Shell>
   );
 }

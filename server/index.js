@@ -205,7 +205,7 @@ async function sendLink(account, purpose) {
 
 // ---------- приложение ----------
 const app = express();
-app.use(express.json({ limit: "50kb" }));
+
 
 // CORS для Android-приложения / ngrok-туннеля.
 // В .env перечислите разрешённые источники через запятую, например:
@@ -244,6 +244,9 @@ function identify(req, res, next) {
   next();
 }
 app.use("/api", identify);
+// Parse larger image payloads only after authentication on the publishing route.
+app.post("/api/club/tests",requireAccount,express.json({limit:"12mb"}));
+app.use(express.json({ limit:"50kb" }));
 
 function requireAccount(req, res, next) {
   if (!req.account) return res.status(401).json({ error: "Нужно войти в профиль" });
@@ -256,7 +259,7 @@ app.use("/api/club", createClub(db, requireAccount, (req,res,next)=>{
   if (isLimited(key, 30, 60000)) return res.status(429).json({ error: "Подожди минуту перед следующей отправкой." });
   registerHit(key,60000);
   next();
-}, isAdmin, checkPassword));
+}, isAdmin));
 app.use("/api/journal", createJournal(db, requireAccount, hashPassword, checkPassword, isLimited, registerHit));
 app.use("/api/forum", createForum(db, requireAccount, (req, res, next) => {
   const key = `forum|${req.account.id}`;
@@ -504,7 +507,8 @@ app.use("/api", (_req, res) => {
   res.status(404).json({ error: "Маршрут API не найден. Проверьте версию сервера Calm." });
 });
 app.use("/api", (err, req, res, next) => {
-  console.error(err);
+  if (err.status === 413) return res.status(413).json({error:req.path==="/club/tests"?"Тест больше 12 МБ. Уменьши количество изображений.":"Слишком много данных для отправки."});
+  console.error(err.message);
   res.status(err.status || 500).json({ error: err.status === 400 ? "Некорректный запрос" : "Ошибка сервера" });
 });
 

@@ -1,4 +1,7 @@
 import "./env.js";
+import Database from "better-sqlite3";
+import { fileURLToPath } from "node:url";
+import { telegramLink } from "./telegram-link.js";
 import { setTimeout as sleep } from "node:timers/promises";
 import { askQualm, qualmStatus } from "./qualm.js";
 import { createTelegramBot } from "./telegram-bot.js";
@@ -39,10 +42,16 @@ async function main() {
     { command: "start", description: "Открыть меню Calm" },
     { command: "chat", description: "Поговорить с Квалмом" },
     { command: "tests", description: "Пройти психологический тест" },
+    { command: "link", description: "Связать с профилем Calm" },
+    { command: "diary", description: "Отметить настроение и добавить запись" },
+    { command: "today", description: "Продлить серию посещений" },
+    { command: "unlink", description: "Отключить профиль Calm" },
     { command: "reset", description: "Сбросить контекст и незавершённый тест" },
   ] });
 
-  const handleUpdate = createTelegramBot({ api, askQualm });
+  const db=new Database(fileURLToPath(new URL("./data.db",import.meta.url)));
+  db.pragma("foreign_keys = ON");
+  const handleUpdate = createTelegramBot({ api, askQualm, link:telegramLink(db) });
   console.log(`Telegram-бот запущен: @${identity.username}`);
   if (!qualmStatus().online) console.log("Ключ нейросети не настроен. Квалм отвечает в офлайн-режиме.");
 

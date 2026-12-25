@@ -1,8 +1,6 @@
 /* Единая тема Calm: токены цвета, типографика, базовые анимации.
    Подключается глобально в main.jsx; страничные CSS используют переменные отсюда. */
 
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Source+Code+Pro:wght@300;400;600;700&display=swap');
-
 :root {
   --panel: #d8ebd3;
   --panel-soft: #edf6df;

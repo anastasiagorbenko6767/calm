@@ -1,0 +1,52 @@
+body { min-height:100vh; min-height:100dvh; }
+body.pin-covered :is(.unlocked-app,.companion,.breathing),.unlocked-app[hidden] {display:none!important}
+.entry { min-height:100vh; min-height:100dvh; display:grid; place-items:center; padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); color:var(--cream); }
+.splash { position:relative; isolation:isolate; overflow:hidden; }
+.splash-mark,.welcome-mark { position:relative; display:grid; place-items:center; width:150px; height:150px; }
+.splash-mark::before,.splash-mark::after,.welcome-mark::before { content:""; position:absolute; z-index:-1; width:122%; height:23%; bottom:0; border-radius:50%; background:#96ce875e; border:1px solid #e8ffc85c; }
+.splash-mark::after { width:155%; height:36%; bottom:-7%; background:transparent; animation:water-line 1.6s ease-out infinite; }
+.splash-friend { animation:hello-friend .48s ease-out both; }
+.splash-friend .qualm { font-size:clamp(115px,32vw,150px); filter:drop-shadow(0 7px 2px #123c312e); }
+.splash-label { position:absolute; top:calc(50% + 100px); font-size:35px; letter-spacing:-.04em; font-weight:900; text-align:center; }
+.loading-dots { display:flex; gap:7px; justify-content:center; margin-top:11px; }
+.loading-dots i { display:block; width:6px; height:6px; border-radius:50%; background:#d8f6ac; animation:dot-wave 1.2s ease-in-out infinite; }
+.loading-dots i:nth-child(2){animation-delay:.14s}
+.loading-dots i:nth-child(3){animation-delay:.28s}
+@keyframes hello-friend { from{transform:translateY(3px) scale(.96)} 56%{transform:translateY(-4px) scale(1.015)} to{transform:none} }
+@keyframes water-line { from{transform:scale(.82);opacity:1} to{transform:scale(1.38);opacity:0} }
+@keyframes dot-wave { 0%,65%,100%{opacity:.45} 33%{transform:translateY(-5px);opacity:1} }
+.welcome-body { width:min(440px,100%); text-align:center; animation:fadeInUp .44s var(--ease); isolation:isolate; }
+.welcome-mark { margin:auto; width:100px; height:100px; }
+.welcome-mark .qualm { font-size:98px; }
+.welcome h1 { margin:13px 0 0; color:inherit; font-size:clamp(27px,6.6vw,36px); letter-spacing:-.035em; }
+.welcome-body>p { margin:3px 0 20px; font-size:17px; color:#d5ecd5; }
+.intro-panel { border-radius:27px; background:#deefd7; text-align:left; color:var(--pine); padding:6px 21px; box-shadow:0 12px 30px #102e261f; }
+.intro-panel>div { display:grid; grid-template-columns:26px minmax(0,1fr); align-items:center; gap:13px; padding:14px 0; font-size:15px; line-height:1.35; }
+.intro-panel>div+div { border-top:1px solid #2c684328; }
+.intro-panel svg { color:var(--accent); font-size:22px; }
+.intro-panel b { display:block; font-size:17px; margin-bottom:2px; }
+.welcome-body>.sheet { margin-bottom:15px; text-align:left; }
+.welcome-lock,.welcome-go,.entry-links button { appearance:none; padding:10px 0; font:inherit; font-weight:750; font-size:15px; background:none; cursor:pointer; color:inherit; border:0; min-height:46px; }
+.welcome-lock { margin:8px 0; }
+.welcome-lock svg { margin-right:6px; }
+.welcome-go { border-radius:19px; width:100%; min-height:54px; background:#d7f4aa; color:#103e31; font-size:18px; font-weight:850; box-shadow:0 5px 16px #10352732; }
+.welcome-go:hover { background:#e6ffc4; transform:translateY(-2px); }
+.entry-links { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:8px; }
+.entry-links button:hover,.welcome-lock:hover { color:#bbf6a8; }
+.unlock { position:fixed; z-index:20000; inset:0; overflow:auto; background:linear-gradient(155deg,#184e40,#286753 60%,#38765b); }
+.unlock form { width:min(370px,100%); text-align:center; justify-items:center; }
+.unlock h1 { font-size:27px; margin:0; }
+.unlock .qualm { font-size:96px; }
+.unlock .action { width:100%; }
+.pin-label { width:100%; text-align:center; }
+.flow .pin-label input[type=password] { font-size:23px; letter-spacing:.45em; text-indent:.45em; text-align:center; }
+.pin-settings { text-align:left; padding:5px 0 10px; }
+.pin-settings small { color:#365f4b; font-size:14px; }
+.entry [role=alert] { color:#922e24; }
+@media(max-height:670px) {
+  .welcome-mark { width:70px; height:70px; }
+  .welcome-mark .qualm { font-size:69px; }
+  .intro-panel>div { padding:9px 0; }
+  .welcome-body>p { margin-bottom:13px; }
+  .welcome-lock { margin:2px 0; }
+}

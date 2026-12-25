@@ -1,17 +1,18 @@
 import { Router } from "express";
 import { randomInt } from "node:crypto";
-import { clearForum } from "./moderation.js";
-import { faces, frames, charms, interests, validQuiz } from "../src/data/club.js";
+import { quizRoutes } from "./fun.js";
+import { inboxRoutes } from "./inbox.js";
+import { faces, frames, charms, interests, covers } from "../src/data/club.js";
 
 const trim = value => typeof value === "string" ? value.trim() : "";
 const bad = (res, error = "Проверь заполненные поля.") => res.status(400).json({error});
 const denied = res => res.status(403).json({error:"Доступ закрыт."});
-const published = "id, nickname, bio, tags, face, frame, charm, photo";
+const published = "id, nickname, bio, tags, face, frame, charm, photo, cover";
 function card(row) {
   return {...row, tags:JSON.parse(row.tags)};
 }
 
-export function createClub(db, requireAccount, limit, isAdmin, checkPassword) {
+export function createClub(db, requireAccount, limit, isAdmin) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS club_profiles (
       id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE,
@@ -39,6 +40,7 @@ export function createClub(db, requireAccount, limit, isAdmin, checkPassword) {
       body TEXT NOT NULL, created TEXT NOT NULL, closed INTEGER NOT NULL DEFAULT 0
     );
   `);
+  if(!db.pragma("table_info(club_profiles)").some(c=>c.name==="cover")) db.exec("ALTER TABLE club_profiles ADD COLUMN cover TEXT NOT NULL DEFAULT 'forest'");
   const router = Router();
   const init = db.prepare("INSERT OR IGNORE INTO club_profiles(id) VALUES(?)");
   const read = db.prepare("SELECT " + published + ", listed, champion, author FROM club_profiles WHERE id=?");
@@ -55,13 +57,7 @@ export function createClub(db, requireAccount, limit, isAdmin, checkPassword) {
   }
 
   router.use((req,res,next)=>{res.set("Cache-Control","no-store");next();});
-  router.get("/tests",(req,res)=>{
-    const rows = db.prepare("SELECT id,owner,quiz FROM fun_tests WHERE id<? ORDER BY id DESC LIMIT 21")
-      .all(Number(req.query.before) || Number.MAX_SAFE_INTEGER);
-    res.json({items:rows.slice(0,20).map(({id,owner,quiz})=>({
-      id, ...JSON.parse(quiz), mine:owner===req.account?.id
-    })),next:rows.length>20?rows[19].id:null});
-  });
+  quizRoutes(router,db,requireAccount,limit,isAdmin);
   router.use(requireAccount, (req,res,next)=>{
     if (Number(req.query.account)!==req.account.id) return denied(res);
     init.run(req.account.id);
@@ -70,6 +66,8 @@ export function createClub(db, requireAccount, limit, isAdmin, checkPassword) {
   router.get("/profile",(req,res)=>res.json(profile(req.account.id)));
   router.post("/profile",(req,res)=>{
     const {tags,face,frame,charm,listed,photo}=req.body || {};
+    const cover=req.body?.cover ?? "forest";
+    if(typeof cover!=="string" || !Object.hasOwn(covers,cover))return bad(res);
     const nickname=trim(req.body?.nickname), bio=trim(req.body?.bio);
     const id=req.account.id, {unlocked}=profile(id);
     if (typeof listed!=="boolean" || (listed && (!nickname || !tags?.length)) ||
@@ -79,8 +77,8 @@ export function createClub(db, requireAccount, limit, isAdmin, checkPassword) {
       !unlocked.includes(frame) || !unlocked.includes(charm) ||
       typeof photo!=="string" || (photo && (photo.length>30000 || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(photo)))) return bad(res);
     db.transaction(()=>{
-      db.prepare("UPDATE club_profiles SET nickname=?,bio=?,tags=?,face=?,frame=?,charm=?,photo=?,listed=? WHERE id=?")
-        .run(nickname,bio,JSON.stringify(tags),face,frame,charm,photo,Number(listed),id);
+      db.prepare("UPDATE club_profiles SET nickname=?,bio=?,tags=?,face=?,frame=?,charm=?,photo=?,cover=?,listed=? WHERE id=?")
+        .run(nickname,bio,JSON.stringify(tags),face,frame,charm,photo,cover,Number(listed),id);
       if (!listed) db.prepare("DELETE FROM club_links WHERE (sender=? OR receiver=?) AND state='wave'").run(id,id);
     })();
     res.json(profile(id));
@@ -106,6 +104,7 @@ export function createClub(db, requireAccount, limit, isAdmin, checkPassword) {
     const start=Math.max(0,Number(req.query.offset)||0);
     res.json({items:people.slice(start,start+20),more:people.length>start+20});
   });
+  inboxRoutes(router,db);
   const state=db.prepare("SELECT state FROM club_links WHERE sender=? AND receiver=?");
   router.use("/people/:id",(req,res,next)=>{
     const me=req.account.id, other=Number(req.params.id);
@@ -135,29 +134,19 @@ export function createClub(db, requireAccount, limit, isAdmin, checkPassword) {
       ORDER BY id DESC LIMIT 100`).all({me:req.account.id,them:req.other});
     res.json(rows.reverse());
   });
+  router.post("/people/:id/read",(req,res)=>{
+    if (!req.mutual)return denied(res);
+    const last=req.body?.last;
+    if(!Number.isSafeInteger(last))return bad(res);
+    db.prepare("UPDATE club_messages SET seen=1 WHERE receiver=? AND sender=? AND id<=? AND seen=0").run(req.account.id,req.other,last);
+    res.sendStatus(204);
+  });
   router.post("/people/:id/messages",limit,(req,res)=>{
     if (!req.mutual) return denied(res);
     const text=trim(req.body?.text);
     if (!text || text.length>1000) return bad(res);
     db.prepare("INSERT INTO club_messages(sender,receiver,body,created) VALUES(?,?,?,?)")
       .run(req.account.id,req.other,text,new Date().toISOString());
-    res.sendStatus(204);
-  });
-  router.post("/tests",limit,(req,res)=>{
-    if (!validQuiz(req.body)) return bad(res,"Проверь вопросы, разные ответы и результаты.");
-    const {title,questions,results}=req.body;
-    const id=db.transaction(()=>{
-      const info=db.prepare("INSERT INTO fun_tests(owner,quiz,created) VALUES(?,?,?)")
-        .run(req.account.id,JSON.stringify({title,questions,results}),new Date().toISOString());
-      db.prepare("UPDATE club_profiles SET author=1 WHERE id=?").run(req.account.id);
-      return info.lastInsertRowid;
-    })();
-    res.status(201).json({id});
-  });
-  router.delete("/tests/:id",(req,res)=>{
-    const result=db.prepare("DELETE FROM fun_tests WHERE id=? AND (owner=? OR ?=1)")
-      .run(Number(req.params.id),req.account.id,Number(isAdmin(req.account.id)));
-    if (!result.changes) return denied(res);
     res.sendStatus(204);
   });
   router.post("/game",limit,(req,res)=>{
@@ -184,13 +173,22 @@ export function createClub(db, requireAccount, limit, isAdmin, checkPassword) {
     db.prepare("UPDATE feedback SET closed=1 WHERE id=?").run(Number(req.params.id));
     res.sendStatus(204);
   });
-  router.post("/admin/clear",limit,async(req,res)=>{
-    const {password,confirm}=req.body || {};
-    if (confirm!=="ОЧИСТИТЬ" || typeof password!=="string" || password.length>100 ||
-      !(await checkPassword(password,req.account.password_hash))) return bad(res,"Проверь пароль и слово подтверждения.");
-    if (!isAdmin(req.account.id) || !db.prepare("SELECT 1 FROM sessions WHERE token_hash=? AND account_id=? AND expires_at>?")
-      .get(req.sessionHash,req.account.id,new Date().toISOString())) return denied(res);
-    res.json(clearForum(db));
+  router.delete("/admin/topics/:id",limit,(req,res)=>{
+    const info=db.prepare("DELETE FROM forum_topics WHERE id=?").run(Number(req.params.id));
+    if(!info.changes)return res.status(404).json({error:"Тема не найдена."});
+    res.sendStatus(204);
+  });
+  router.delete("/admin/replies/:id",limit,(req,res)=>{
+    const id=Number(req.params.id);
+    const removed=db.transaction(()=>{
+      const row=db.prepare("SELECT parent_id FROM forum_replies WHERE id=?").get(id);
+      if(!row)return false;
+      db.prepare("UPDATE forum_replies SET parent_id=? WHERE parent_id=?").run(row.parent_id,id);
+      db.prepare("DELETE FROM forum_replies WHERE id=?").run(id);
+      return true;
+    })();
+    if(!removed)return res.status(404).json({error:"Ответ не найден."});
+    res.sendStatus(204);
   });
   return router;
 }

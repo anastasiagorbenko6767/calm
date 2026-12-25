@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { useAppLocked } from "./AppGate";
 import Qualm from "./Qualm";
 
 const duration = 60;
 export default function Breathing({ onDismiss }) {
   const modal = useRef(null);
+  const locked = useAppLocked();
   const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
   const done = elapsed >= duration;
@@ -11,6 +13,7 @@ export default function Breathing({ onDismiss }) {
 
   useEffect(() => {
     const dialog = modal.current;
+    if(locked){setRunning(false);return;}
     dialog.showModal();
     const pause = () => { if (document.hidden) setRunning(false); };
     document.addEventListener("visibilitychange", pause);
@@ -18,7 +21,7 @@ export default function Breathing({ onDismiss }) {
       dialog.close();
       document.removeEventListener("visibilitychange", pause);
     };
-  }, []);
+  }, [locked]);
 
   useEffect(() => {
     if (!running) return;
