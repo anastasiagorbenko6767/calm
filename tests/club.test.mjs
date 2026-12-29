@@ -13,6 +13,9 @@ import { funTests } from "../src/data/fun.js";
 test("Every built-in result can be reached",()=>{
   for (const q of funTests){
     assert(validQuiz(q));
+    assert.equal(q.questions.length,15);
+    assert.equal(new Set(q.questions.map(row=>row[0])).size,15);
+    assert(q.questions.every(row=>row.length===q.results.length+1));
     q.results.forEach((_,i)=>assert.equal(outcome(q.questions.map(()=>i)),i));
   }
   assert.equal(outcome([0,1,1,0]),0);
@@ -38,7 +41,7 @@ test("Club access, rewards, consent, moderation and isolation",async t=>{
   db.pragma("foreign_keys=ON");
   db.exec(`CREATE TABLE accounts(id INTEGER PRIMARY KEY,name TEXT);
     INSERT INTO accounts VALUES (1,'one'),(2,'two'),(3,'three');
-    CREATE TABLE sessions(token_hash TEXT,account_id INTEGER,expires_at TEXT);
+    CREATE TABLE sessions(token_hash TEXT PRIMARY KEY,account_id INTEGER,expires_at TEXT);
     CREATE TABLE results(account_id INTEGER);
     INSERT INTO results VALUES(2);
   `);
@@ -86,16 +89,16 @@ test("Club access, rewards, consent, moderation and isolation",async t=>{
   assert.deepEqual(Object.keys(person).sort(),["bio","charm","face","frame","id","nickname","photo","received","sent","shared","tags"]);
   await send(1,"people/2/link",{action:"wave"},204);
   await send(1,"people/2/messages",{text:"test"},403);
-  assert.deepEqual(await send(2,"notifications"),{waves:1,unread:0});
+  assert.deepEqual(await send(2,"notifications"),{waves:1,unread:0,activity:0});
   assert.equal((await send(2,"inbox"))[0].mutual,0);
   await send(2,"people/1/link",{action:"wave"},204);
   await send(1,"people/2/messages",{text:"test"},204);
   assert.equal((await send(2,"people/1/messages"))[0].body,"test");
-  assert.deepEqual(await send(2,"notifications"),{waves:0,unread:1});
+  assert.deepEqual(await send(2,"notifications"),{waves:0,unread:1,activity:0});
   assert.deepEqual(await send(3,"inbox"),[]);
   assert.equal((await send(2,"inbox"))[0].last.body,"test");
   await send(2,"people/1/read",{last:1},204);
-  assert.deepEqual(await send(2,"notifications"),{waves:0,unread:0});
+  assert.deepEqual(await send(2,"notifications"),{waves:0,unread:0,activity:0});
   await send(3,"people/1/messages",undefined,403);
   await send(2,"people/1/link",{action:"block"},204);
   await send(1,"people/2/messages",undefined,403);

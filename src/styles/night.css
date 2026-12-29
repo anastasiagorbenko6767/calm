@@ -1,0 +1,187 @@
+/* Deep spruce surfaces, moonlit text. Keep illustrations and user photos in their own colours. */
+html[data-theme=night]{
+ color-scheme:dark;--panel:#183832;--panel-soft:#24483f;--panel-tint:#21443b;
+ --paper:#173932;--light:#254b40;--cream:#e9f9e6;--pine:#e3f6e8;
+ --text:#d9efe3;--text-strong:#f0ffed;--text-muted:#c1ddcf;--border:#92c4b333;
+ --border-strong:#a6d9bb66;--accent:#419573;--accent-strong:#95deb2;--accent-soft:#36765d;
+ --night-base:#0c211f;--night-leaf:#30634e;--night-focus:#b3edbb;
+}
+html[data-theme=night] body{color:var(--text);background:radial-gradient(ellipse at 86% 22%,#19484160,transparent 58%),linear-gradient(165deg,#0b201f,#102d28) fixed}
+html[data-theme=night] :is(button,input,textarea,select){accent-color:#69c399}
+html[data-theme=night] :is(input,textarea,[contenteditable=true]){caret-color:#b2fdc1}
+html[data-theme=night] :is(input,textarea)::placeholder{color:#afcabf;opacity:1}
+html[data-theme=night] :is(.header,.header .nav-links.is-open,.nav-sub,.footer){color:var(--cream);background:#0d2724}
+html[data-theme=night] .header .nav-links :is(a.active,button:hover,a:hover){color:#eaffdc;background:#33624f}
+html[data-theme=night] body :is(.sheet,.account-stack,.quiz,.test,.mailbox .thread,.feed-modal:not(.story-layer) .feed-layer,.intro-panel,.entry .sheet,.account-sheet,.calm-confirm,.journal-card,.notebook,.album,.forum-panel,.responses,.notices,.profile .profile_card){background:var(--paper);color:var(--text)}
+html[data-theme=night] body :is(.profile-daily,.account-stack>details[open],.segments,.game-levels,.badges>div,.chat_list,.history_item,.quiz_block,.run-stats,.journal-calendar,.journal-editor,.journal-stats,.journal-day,.journal-month button,.journal-tabs,.journal-chat-header,.journal-chat-choices,.journal-chat-date,.journal-numbers>div,.journal-secondary,.journal-lock,.journal-chat-bubble,.journal-daily-quote,.book-toolbar,.tasks,.note-row,.feedback,.member-summary .chips span,.match-more>div,.unlock-tip,.picker-tray,.voice-slip,.peer-more,.device-row.active,.accounts-top button,.notices .fresh){background:var(--light);color:var(--text);border-color:var(--border)}
+html[data-theme=night] body :is(.form input,.pw-wrap,.flow input:not([type=checkbox],[type=range],[type=color]),.flow textarea,.letters input,.compose textarea,.peer-form input,.journal input:not([type=color],[type=range]),.journal textarea,.main .chat_input,.main .catalog-intro input,.forum textarea,.forum input,.builder select,.composer textarea,.responses textarea,.feedback textarea,.book-text,.paper,.note-preview){background:#102d29;color:#e3f6e8;border-color:#62957a80}
+html[data-theme=night] body :is(.sheet,.people-list,.account-stack,.test,.quiz,.mailbox,.forum,.journal,.notebook,.account-list,.calm-question,.peer-form,.crop-inner,.outcome-card,.feed-layer):not(.story-viewer) :is(h1,h2,h3,h4,label,p,b,strong,summary,.history_score,.test_web,.profile_name,.letter-title,.quiz_title,.book-head,.quiz_question,.quiz_back,.quiz_result,.quiz_saved,.profile-label,.history_title,.guest-garden,.crop-inner){color:var(--text-strong)}
+html[data-theme=night] body :is(.account-stack,.home,.sheet,.people-list,.quiz,.test,.journal,.notebook,.mailbox,.forum,.account-list,.peer-layer,.feed-page) :is(small,.contact time,.history_meta,.profile_meta,.member-numbers,.finish-head,.duration,.presence,.rename,.presence.live,.journal-chat-date,.book-text:empty:before,.profile-visibility,.pin-jump b,.flower-row a){color:var(--text-muted)}
+html[data-theme=night] body :is(.soft,.choice,.chips>*,.swatches button,.accessories button,.tab:not(.tab_on),.action:disabled,.book-head button,.bar-rail:not(.swatch-rail) button,.thread .pin-line,.thread .hug,.notices>button:not(.action),.journal-tabs button,.quiz .quiz_option,.quiz .tab,.calm-answers button:first-child,.snapshot,.match-more button){background:var(--light);color:var(--pine);border-color:var(--border)}
+html[data-theme=night] body :is(.segments button,.profile-publish a,.appearance button,.feed-layer .icon-tap,.pin-strip button,.account-stack a,.journal a,.run-stats strong,.test a,.quiz a,.quiz .pw-toggle,.contact,.space a,.sheet a,.notebook button,.match-person,.share-test a,.accessories .is-locked svg,.profile-numbers svg,.story-ring,.feed-tabs a,.audio-pill button,.account-list button,.thread .thread-top a,.compose .choose-sticker){color:#c1efd3}
+html[data-theme=night] body :is(.header .nav-profile.active,.action,.main .catalog-intro .action,.quiz .quiz_btn,.form .quiz_btn,.segments button[aria-pressed=true],.chips button[aria-pressed=true],.game-levels button[aria-pressed=true],.profile .account-stack .my-card summary,.account-sheet .account-add,.calm-answers .yes,.tab.tab_on,.quiz .quiz_option_selected,.journal-day[aria-pressed=true],.journal-tabs button[aria-pressed=true],.picker-tray nav button[aria-pressed=true],.journal-primary,.earned,.home-primary,.feed-tabs a[aria-current],.chips .shared,.garden-dialog .petals button[aria-pressed=true]){background:var(--night-leaf);color:#f5fff0;border-color:#80cca995}
+html[data-theme=night] body :is(.look-rail button[aria-pressed=true],.chip[aria-pressed=true],.game-levels button[aria-pressed=true],.journal-day[aria-pressed=true]){border-color:var(--night-focus);box-shadow:inset 0 0 0 1px var(--night-focus)}
+html[data-theme=night] body :is(.calm-failure,.forget-account,.danger-link,[role=alert]:not(dialog),.feedback summary){color:#ffc0ac}
+html[data-theme=night] body .home .home-welcome{background:radial-gradient(ellipse at 75% 53%,#38666e 0%,transparent 57%),linear-gradient(150deg,#173e3f,#1a3345);color:var(--cream)}
+html[data-theme=night] .home :is(.daily,.shortcuts){background:#0e282c66;color:var(--cream)}
+html[data-theme=night] .home :is(.daily-label,.daily a,.home-copy time,.activity-title,.activity,.activity strong,.activity>span){color:var(--cream)}
+html[data-theme=night] .home .activity{background:linear-gradient(138deg,#22493e,#183831)}
+html[data-theme=night] .home .home-actions .home-secondary{background:#1d443e;color:var(--cream);border-color:#86bd9177}
+html[data-theme=night] .home .home-actions .feature-chat{background:#b4edaf;color:#14352c}
+html[data-theme=night] .home .home-actions .feature-chat svg{color:inherit}
+html[data-theme=night] body .home .home-actions .home-primary.feature-chat{background:#b4edaf;color:#14352c}
+html[data-theme=night] body .forum .stream-intro{background:linear-gradient(125deg,#2c5948,#214640)}
+html[data-theme=night] .forum{
+  --reply-card:#24483f;--reply-quote:#12362f;--reply-ink:#effff2;--reply-muted:#c6e4d7;
+  --reply-accent:#a3f4c8;--reply-mark:#82dab2;--reply-tag:#143b32;--reply-danger:#ffc0ac
+}
+html[data-theme=night] body .main .catalog .test .duration{background:var(--light);color:var(--pine)}
+html[data-theme=night] .feed-page .add-story b,html[data-theme=night] body .pin-jump :is(b,svg){color:#b4edaf}
+html[data-theme=night] .home .pond-scene{filter:hue-rotate(36deg) saturate(.8) brightness(.77)}
+html[data-theme=night] body :is(.chat_hint,.chat_list_item,.chat_list_item.is-active,.chat_badge){background:var(--light);color:var(--text);border-color:var(--border)}
+html[data-theme=night] body .chat_list_item.is-active{background:var(--night-leaf)}
+html[data-theme=night] body .thread .bubble .audio-pill{background:none;color:#b6edcf}
+html[data-theme=night] body .feed-modal :is(.feed-editor,.responses) textarea,html[data-theme=night] body .responses textarea{background-color:#102d29!important;color:var(--text);border-color:#62957a80}
+html[data-theme=night] .thread-comment{border-color:var(--border)}
+html[data-theme=night] .journal .notebook.writing input.book-title::placeholder,html[data-theme=night] body .journal .notebook .book-text:empty:before{color:#badbcd;opacity:1}
+html[data-theme=night] .journal .notebook select{background:#193932;color:var(--text)}
+html[data-theme=night] body .journal-notice{color:#b4edaf!important}
+html[data-theme=night] .feed-page,html[data-theme=night] .feed-modal{
+ --feed-paper:#193932;--feed-rule:#34564c;--feed-ink:#e0f6e6;--feed-muted:#b2d1c6;--feed-brand:#ace9bd;
+}
+html[data-theme=night] body .feed-page{background:var(--night-base)}
+html[data-theme=night] .feed-page :is(.feed-bar,.feed-tabs,.stories,.feed-form,.feed-empty){background:#112e29;color:#dbf5e1}
+html[data-theme=night] .feed-page :is(.moment,.member-card,.post-sheet,.publish-entry,.topic,.share-box){background:var(--paper);color:var(--text)}
+html[data-theme=night] .feed-page :is(.story-strip button,.icon-tap,.member-summary,.member-summary b,.member-summary .actions button,.moment-caption,.signature,.signature strong,.reactions,.reactions button,.moment button,.thread-comment p,.layer-top,.member-numbers b){color:var(--pine)}
+html[data-theme=night] .feed-page .like-tap[aria-pressed=true]{color:#ff979a}
+html[data-theme=night] .feed-page .member-card>.portrait-cover .portrait{box-shadow:0 0 0 4px var(--paper),0 6px 12px #04111080}
+html[data-theme=night] body .reaction-curtain .hold-actions{color:#ecfff3;background:#183c36ca;border-color:#62957a80}
+html[data-theme=night] body .hold-actions :is(button,small),html[data-theme=night] body .hold .emoji-bar button{color:#e4ffeb}
+html[data-theme=night] .thread-body,html[data-theme=night] .journal .journal-chat-body{background:radial-gradient(ellipse at top left,#173d35,transparent 80%),linear-gradient(45deg,#0f2727,#122d27)}
+html[data-theme=night] .thread .bubble:not(.sticker-bubble,.jumbo),html[data-theme=night] .main .chat_bubble_ai{background:#26433f;color:#e5f6ea}
+html[data-theme=night] .thread .bubble.own:not(.sticker-bubble,.jumbo),html[data-theme=night] .main .chat_bubble_user{background:#245d4a;color:#ecffdf}
+html[data-theme=night] .thread :is(.bubble-meta time,.bubble-meta time svg,.pin-jump svg,.hug-sticker b,.hold blockquote,.pin-jump b,.pin-jump span){color:#c4e7d7}
+html[data-theme=night] .pin-strip{background:#274c43}
+html[data-theme=night] .thread .sticker-grid button{color:#d8f6df}
+html[data-theme=night] .thread .sticker-grid button span{color:inherit}
+html[data-theme=night] .calm-question{background:radial-gradient(ellipse at top,#2b5345,transparent 65%)}
+html[data-theme=night] body :is(.letter-back,.letter-front,.letter-turn,.calm-mark,.crop-inner,.lilies button){color:#e8ffdd}
+html[data-theme=night] body .letter-back{background:#365b51}
+html[data-theme=night] body .result-pond{background:radial-gradient(ellipse,#c1da873b,transparent 72%)}
+html[data-theme=night] body .journal-mood{background:var(--light);color:#ddffe9}
+html[data-theme=night] body .journal-mood.selected{background:#316751}
+html[data-theme=night] body .lilies button{background:#295744}
+html[data-theme=night] body .lilies button.lit{background:#ffdf72;color:#412d11}
+html[data-theme=night] body .lilies button.lit b{color:#412d11}
+@media(prefers-reduced-motion:no-preference){
+ .night-toggle,.appearance,.home-welcome,.account-stack,.sheet,.profile-label{transition:background-color .25s ease,color .2s ease}
+}
+/* Dark surfaces stop at the edge of a card. Inner text and waveform layers stay transparent. */
+html[data-theme=night] body .home .discover a{
+  color:#f3fff2;background:linear-gradient(112deg,#244c40,#193c35);border:1px solid #a7efba28
+}
+html[data-theme=night] body .home .discover a:nth-child(2){background:linear-gradient(112deg,#3b4235,#2b3c32);border-color:#e6cf791f}
+html[data-theme=night] body .home .discover a:nth-child(3){background:linear-gradient(112deg,#16494b,#19383c);border-color:#93e5da26}
+html[data-theme=night] body .home .discover a small{color:#d2e6d9}
+html[data-theme=night] body .home .discover a strong{color:#f2fff1}
+html[data-theme=night] .header .nav-links .theme-quick{color:#ffe59d;background:#fbe19919}
+html[data-theme=night] .header .nav-toggle:hover{background:#2c5449;color:#f2fff1}
+@media(min-width:1181px){html[data-theme=night] .header .nav-links .menu-extra{background:#12322c}}
+html[data-theme=night] body .feed-editor .publish-modes{background:#0d2b26}
+html[data-theme=night] body .feed-editor .publish-modes button{color:var(--text)}
+html[data-theme=night] body .feed-editor .publish-modes [aria-pressed=true]{background:var(--night-leaf);color:#fff}
+html[data-theme=night] body .feed-editor .theme-picker [aria-pressed=true]{border-color:#9ae6b2}
+html[data-theme=night] body .feed-page .feed-modal.story-layer{background:#102e29;color:var(--text)}
+html[data-theme=night] .story-bars span{background:#396357}
+html[data-theme=night] .story-bars :is(.passed,i){background:#a1e5b6}
+html[data-theme=night] body .feed-page .story-viewer .responses{border-radius:18px;overflow:hidden}
+html[data-theme=night] body .responses .comment-scroll .thread-comment{background:#24483f;color:#e3f6ea;box-shadow:none}
+html[data-theme=night] body .responses .comment-scroll .thread-comment.is-mine{background:#255843}
+html[data-theme=night] body .responses .thread-comment :is(.signature strong,p){color:#f2fff4}
+html[data-theme=night] body .responses .thread-comment small{color:#cee5d9}
+html[data-theme=night] body .responses .thread-comment small button{color:#b9ffcf;background:transparent}
+html[data-theme=night] body .responses .thread-comment blockquote{background:#0f362d8c;border-color:#94daa0;color:#daeee3}
+html[data-theme=night] body .responses .thread-comment .emoji-bar button{background:#133d34;color:#fff}
+html[data-theme=night] body .responses>form{border-color:var(--border)}
+html[data-theme=night] body .responses>button{color:#e6fff1;background:#295143;border:0;border-radius:12px;padding:8px}
+html[data-theme=night] body .main .catalog .test a.test_web,
+html[data-theme=night] body .actions.share-test a{background:#235744;color:#eefff0;border-color:#6d9986}
+html[data-theme=night] body :is(.chat_wrap,.mailbox,.notices,.profile .history_item,.run-stats,.journal-numbers>div,.note-row,.feedback,.quiz_block,.bar-rail){border-radius:18px}
+html[data-theme=night] body .chat_wrap{padding:10px;background:#102e2944;border-radius:22px}
+html[data-theme=night] body :is(.journal .bar-rail,.feedback:not([open]),.journal .paper .book-text,.thread .bubble .audio-pill,.voice-slip .audio-pill,.compose .audio-pill){background:transparent}
+html[data-theme=night] body .notebook .voice-slip{background:#275749;color:#d9fff1;box-shadow:0 3px 12px #041e1a4d;border:1px solid #84d9b140;border-radius:28px}
+html[data-theme=night] body :is(.compose,.thread,.notebook) .audio-pill{color:#d4ffeb}
+html[data-theme=night] body .audio-pill .play-voice{background:#98e6b7;color:#10382a}
+html[data-theme=night] body .audio-pill .audio-rate{color:#edfff3;background:#132f2980}
+html[data-theme=night] body .audio-pill .peaks i{background:#aeffdc}
+html[data-theme=night] body .notebook .voice-slip>button{color:#dcfff1}
+html[data-theme=night] body .badges .earned svg{color:#ffe494}
+html[data-theme=night] body .notebook .tasks button{background:#224939;color:var(--pine)}
+html[data-theme=night] body .journal .notebook .book-toolbar .bar-rail button[aria-pressed=true]{background:#356e57;color:white}
+html[data-theme=night] body .journal .notebook .book-text{color:#effff4}
+
+html[data-theme=night] :is(.guest-garden,.garden-dialog){--bloom:#274937;--gift-ink:#f3fff2;--gift-muted:#d2e8dd}
+html[data-theme=night] .bloom-0{--bloom:#56373b}
+html[data-theme=night] .bloom-1{--bloom:#4b4429}
+html[data-theme=night] .bloom-2{--bloom:#204447}
+html[data-theme=night] .bloom-3{--bloom:#533a49}
+html[data-theme=night] .bloom-4{--bloom:#383d5b}
+html[data-theme=night] .bloom-5{--bloom:#274937}
+html[data-theme=night] body :is(.guest-garden .garden-grid .gift-tile,.garden-dialog .gift-bloom){background:radial-gradient(ellipse at 50% 15%,#ffffff16,transparent 60%),var(--bloom)}
+html[data-theme=night] body .guest-garden .gift-tile small{color:#e1ebe5}
+html[data-theme=night] body .garden-dialog .unwrapped button{background:transparent;color:#ffc0ac}
+html[data-theme=night] .garden-dialog .petals button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #b3edbb}
+html[data-theme=night] body .garden-dialog textarea{border-color:var(--border-strong)}
+html[data-theme=night] body :is(.breathing,.account-hint,.account-reopen,.journal-insight,.build-row){background:var(--light);color:var(--text-strong)}
+html[data-theme=night] body .breathing{background:radial-gradient(ellipse at 50% 25%,#275443,#10312c 86%);border:1px solid #90ceb34a}
+html[data-theme=night] body .breath-circle:before{background:#356e59;box-shadow:0 0 0 13px #86c3a638,0 0 34px 8px #80f5b52b}
+html[data-theme=night] body .breathing p{color:#d2eddf}
+html[data-theme=night] body .home .activity .activity-arrow{background:#447561;color:#fff}
+html[data-theme=night] body :is(.game-levels button,.quiz .quiz_option){background:#173932;color:#effff4;border-color:#62957a80}
+html[data-theme=night] body :is(.game-levels button[aria-pressed=true],.quiz .quiz_option_selected){background:#347159;color:white}
+html[data-theme=night] .pond-game .find-pairs button.turned{background:#356c59;border-color:#67a486;box-shadow:0 3px 0 #316052}
+html[data-theme=night] .pond-game .find-pairs button.matched{background:#24483f;border-color:#a6e8ac;box-shadow:0 3px 0 #60945c}
+html[data-theme=night] .celebrate{background:linear-gradient(115deg,#305542,#37492f);border:1px solid #e6d07a61}
+html[data-theme=night] body .sheet .celebrate b{color:#ffedab}
+html[data-theme=night] .journal .journal-insight,html[data-theme=night] .journal .journal-track{background:#14362f}
+html[data-theme=night] body .notices button small{color:#d4eadc}
+html[data-theme=night] body .notices button.fresh{box-shadow:inset 4px 0 #8edba8}
+html[data-theme=night] body .notices button{border-radius:16px}
+html[data-theme=night] body .account-pick>svg,html[data-theme=night] body .profile .profile-expand{color:#b4edaf}
+html[data-theme=night] body .profile .profile-label .function-icon{background:#225645;color:#cbf2d4}
+html[data-theme=night] body .header .switch-user button:hover,html[data-theme=night] body .contact:hover{background:#2c5748;color:var(--text-strong)}
+html[data-theme=night] body .feed-page .story-commands button:not(.icon-tap),html[data-theme=night] body .art-tools button{background:var(--light);color:var(--pine)}
+html[data-theme=night] body .story-viewer .emoji-bar button{color:var(--text-strong)}
+html[data-theme=night] body .quiz_progress{background:#0e2926}
+html[data-theme=night] body .quiz_progress_bar{background:linear-gradient(90deg,#579d82,#abefae)}
+html[data-theme=night] body .chat_wrap .chat_list_item:hover{background:#336154}
+html[data-theme=night] body .notebook .paper{border-radius:18px;margin-top:8px}
+html[data-theme=night] body .notebook .tasks textarea{background:none;color:#f2ffea}
+html[data-theme=night] .journal .notebook:is(.writing,.library) :is(input,textarea)::placeholder{color:#c1ddcf;opacity:1}
+html[data-theme=night] body .journal .notebook .tasks button{background:none}
+html[data-theme=night] body .journal .notebook .note-row button{color:#f1fff0}
+html[data-theme=night] body :is(.notebook,.thread,.compose) .audio-pill .play-voice{color:#0e3c2d}
+html[data-theme=night] body .journal .notebook .voice-slip .play-voice svg{color:#0e3c2d}
+html[data-theme=night] .garden-dialog .unwrapped button{justify-self:center}
+html[data-theme=night] .profile .account-stack .profile-label .profile-expand{opacity:1}
+html[data-theme=night] body .journal .notebook .swatch-rail button{border-color:#173932}
+html[data-theme=night] body .journal .notebook .swatch-rail button[aria-pressed=true]{border-color:#a2d8be;outline:1px solid #fff;outline-offset:0}
+/* Stored notes keep their original colour values. These are display colours only. */
+html[data-theme=night] .notebook .book-text :is(font[color="#224738" i],[style*="color: rgb(34, 71, 56)"]){color:#d3ffdb!important}
+html[data-theme=night] .notebook .ink polyline[stroke="#224738" i]{stroke:#d3ffdb}
+html[data-theme=night] .notebook .swatch-rail [aria-label="Цвет #224738" i]{background:#d3ffdb!important}
+html[data-theme=night] .notebook .book-text :is(font[color="#a43c50" i],[style*="color: rgb(164, 60, 80)"]){color:#ffa1ba!important}
+html[data-theme=night] .notebook .ink polyline[stroke="#a43c50" i]{stroke:#ffa1ba}
+html[data-theme=night] .notebook .swatch-rail [aria-label="Цвет #a43c50" i]{background:#ffa1ba!important}
+html[data-theme=night] .notebook .book-text :is(font[color="#515690" i],[style*="color: rgb(81, 86, 144)"]){color:#c5bfff!important}
+html[data-theme=night] .notebook .ink polyline[stroke="#515690" i]{stroke:#c5bfff}
+html[data-theme=night] .notebook .swatch-rail [aria-label="Цвет #515690" i]{background:#c5bfff!important}
+html[data-theme=night] .notebook .book-text :is(font[color="#bb7527" i],[style*="color: rgb(187, 117, 39)"]){color:#ffd081!important}
+html[data-theme=night] .notebook .ink polyline[stroke="#bb7527" i]{stroke:#ffd081}
+html[data-theme=night] .notebook .swatch-rail [aria-label="Цвет #bb7527" i]{background:#ffd081!important}
+html[data-theme=night] .notebook .book-text :is(font[color="#507cba" i],[style*="color: rgb(80, 124, 186)"]){color:#9bd6ff!important}
+html[data-theme=night] .notebook .ink polyline[stroke="#507cba" i]{stroke:#9bd6ff}
+html[data-theme=night] .notebook .swatch-rail [aria-label="Цвет #507cba" i]{background:#9bd6ff!important}
+html[data-theme=night] .notebook .book-text :is(font[color="#837454" i],[style*="color: rgb(131, 116, 84)"]){color:#e0ca9f!important}
+html[data-theme=night] .notebook .ink polyline[stroke="#837454" i]{stroke:#e0ca9f}
+html[data-theme=night] .notebook .swatch-rail [aria-label="Цвет #837454" i]{background:#e0ca9f!important}

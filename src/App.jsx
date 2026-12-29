@@ -1,12 +1,17 @@
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import Companion from "./components/Companion";
+import {useAlerts} from "./components/Alerts";
+import {StoryLink} from "./components/Stories";
+import Feed from "./pages/Feed";
+import {Notifications} from "./pages/Messages";
 import Messages from "./pages/Messages";
 import { Feedback } from "./components/ClubUI";
 import Header from "./components/Header";
 import ScrollToTop from "./components/ScrollToTop";
 import Home from "./pages/Home";
 import People from "./pages/People";
+import {RunQuiz} from "./pages/Fun";
 import Fun from "./pages/Fun";
 import Play from "./pages/Play";
 import Admin from "./pages/Admin";
@@ -17,9 +22,7 @@ import Login from "./pages/Login";
 import Forgot from "./pages/Forgot";
 import Reset from "./pages/Reset";
 import Verify from "./pages/Verify";
-import Features from "./pages/Features";
-import History from "./pages/History";
-import Relevance from "./pages/Relevance";
+import {Achievements} from "./components/PondGames";
 import Chat from "./pages/Chat";
 import Forum from "./pages/Forum";
 import Journal from "./pages/Journal";
@@ -41,13 +44,14 @@ function Page({accountKey}) {
     <div key={pathname} className="page-transition">
       <Outlet context={{walking,toggleCompanion}}/>
     </div>
-    {walking && !/^\/(chat|messages\/[^/]+)\/?$/i.test(pathname) && <Companion key={'pet:'+pathname}/>}
+    {walking && !/^\/(chat|messages\/[^/]+)\/?$/i.test(pathname) && <Companion/>}
   </>;
 }
 
 function Layout() {
   const location = useLocation();
   const { user } = useAuth();
+  useAlerts(user);
   const accountKey = user?.id ?? String(user);
   const day = useLocalDay();
   useEffect(() => {
@@ -74,7 +78,7 @@ function Layout() {
         }
       }
     }, { threshold: 0.05 });
-    const cards = pageRef.current.querySelectorAll(".test, .psych-card");
+    const cards = pageRef.current.querySelectorAll(".test, .psych-card, .home .activity, .home .discover a, .meadow > button");
     for (const card of cards) {
       card.classList.add("reveal-on-scroll");
       observer.observe(card);
@@ -87,7 +91,7 @@ function Layout() {
   return (
     <>
       <ScrollToTop />
-      <Header />
+      <Header key={accountKey}/>
       <div ref={pageRef}>
         <Page key={accountKey} accountKey={accountKey}/>
       </div>
@@ -101,8 +105,16 @@ export default function App() {
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/tests" element={<Tests />} />
+        <Route path="/fun/run/:testId" element={<RunQuiz/>}/>
         <Route path="/fun/:authorId?" element={<Fun />} />
+        <Route path="/notifications" element={<Notifications/>}/><Route path="/contacts" element={<Navigate to="/messages?new=1" replace/>}/>
         <Route path="/messages/:id?" element={<Messages />} />
+        <Route path="/feed/story/:storyId" element={<StoryLink/>}/>
+        <Route path="/feed" element={<Feed />} />
+        <Route path="/feed/new" element={<Feed />} />
+        <Route path="/feed/saved" element={<Feed />} />
+        <Route path="/feed/author/:owner" element={<Feed />} />
+        <Route path="/feed/post/:postId" element={<Feed />} />
         <Route path="/play" element={<Play />} />
         <Route path="/people" element={<People />} />
         <Route path="/feedback" element={<Feedback />} />
@@ -118,9 +130,8 @@ export default function App() {
         <Route path="/forum/:id" element={<Forum />} />
         <Route path="/journal" element={<Journal />} />
         <Route path="/results" element={<Navigate to="/profile" replace />} />
-        <Route path="/psychology/features" element={<Features />} />
-        <Route path="/psychology/history" element={<History />} />
-        <Route path="/psychology/relevance" element={<Relevance />} />
+        <Route path="/achievements" element={<Achievements/>}/>
+        <Route path="/psychology/*" element={<Navigate to="/" replace/>}/>
       </Route>
     </Routes>
   );

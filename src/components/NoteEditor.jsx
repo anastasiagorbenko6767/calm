@@ -1,4 +1,5 @@
 import { useState,useRef } from "react";
+import {feelings} from "../data/community";
 import Qualm from "./Qualm";
 import {moods} from "../data/moods";
 
@@ -13,7 +14,7 @@ function inline(line,depth=0){
     if(key%2===0)return text;
     if(text.startsWith("[Квалм:")){
       const mood=moods.find(m=>text==="[Квалм:"+m.face+"]");
-      return <span className="sticker" key={key} role="img" aria-label={"Квалм · "+mood.label}><Qualm face={mood.face}/></span>;
+      return <span className="sticker" key={key} role="img" aria-label={"Квалм "+mood.label}><Qualm face={mood.face}/></span>;
     }
     const [marker,Tag]=formats.slice().sort((a,b)=>b[0].length-a[0].length).find(([s])=>text.startsWith(s));
     return <Tag key={key}>{inline(text.slice(marker.length,-marker.length),depth+1)}</Tag>;
@@ -24,7 +25,7 @@ export function Preview({note}){
     const text=inline(line.slice(2));
     if(line.startsWith("# "))return <h3 key={i}>{text}</h3>;
     if(line.startsWith("> "))return <blockquote key={i}>{text}</blockquote>;
-    if(line.startsWith("- "))return <div key={i}>• {text}</div>;
+    if(line.startsWith("- "))return <div key={i}>✓ {text}</div>;
     return <div key={i}>{inline(line)}<br/></div>;
   })}</div>;
 }
@@ -74,10 +75,13 @@ export default function NoteEditor({note,onChange,disabled}){
         <button type="button" title="Повторить" aria-label="Повторить" disabled={!history.current.after.length} onClick={()=>undo("after","before")}>↷</button>
       </div>
       <textarea id="journal-note" ref={input} aria-label="Дневниковая запись" rows={8} maxLength={5000} value={note} onChange={e=>update(e.target.value)} placeholder="Запиши мысли или начни с подсказки…"/>
-      <small>{note.length} / 5000 · Выдели текст и выбери оформление.</small>
+      <small>{note.length} / 5000 Выдели текст и выбери оформление.</small>
       <div className="stickers" aria-label="Стикеры Квалма" onMouseDown={e=>e.preventDefault()}>
-        {moods.map(m=><button key={m.id} type="button" style={{background:m.tint}} aria-label={"Стикер · "+m.label} onClick={()=>insert("[Квалм:"+m.face+"] ")}><Qualm face={m.face} still/></button>)}
+        {moods.map(m=><button key={m.id} type="button" style={{background:m.tint}} aria-label={"Стикер "+m.label} onClick={()=>insert("[Квалм:"+m.face+"] ")}><Qualm face={m.face} still/></button>)}
       </div>
+      <details><summary>Эмоции</summary><div className="emotion-grid" onMouseDown={e=>e.preventDefault()}>
+        {feelings.map(k=><button type="button" key={k} onClick={()=>insert(k)}>{k}</button>)}
+      </div></details>
       <details><summary>С чего начать?</summary>
         {prompts.map(p=><button className="choice" type="button" key={p} onClick={()=>insert((note?"\n":"")+"> "+p+"\n")}>{p}</button>)}
       </details>

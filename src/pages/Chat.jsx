@@ -1,3 +1,5 @@
+import {failure} from "../components/Failure";
+import {ask} from "../components/Confirm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Qualm from "../components/Qualm";
 import { Link } from "react-router-dom";
@@ -12,7 +14,7 @@ import { chatAsk, chatStatus, fetchChats, makeId, removeChat } from "../api";
 const css = testsCss + "\n" + quizCss + "\n" + chatCss;
 
 const GREETING =
-  "Привет, я Квалм — спокойный помощник Calm. Расскажи, что у тебя на душе, или задай вопрос. Я не заменю специалиста, но постараюсь помочь.";
+  "Привет, я Квалм, спокойный помощник Calm. Расскажи, что у тебя на душе, или задай вопрос. Я не заменю специалиста, но постараюсь помочь.";
 
 function makeNewChat() {
   return {
@@ -62,7 +64,7 @@ function AccountChat({ accountId }) {
       setActiveId(next[0].id);
       setLoading(false);
     }).catch((err) => {
-      if (active) setError(err.message);
+      if (active) setError(failure(err));
     });
     return () => { active = false; };
   }, [accountId]);
@@ -95,6 +97,7 @@ function AccountChat({ accountId }) {
   }
 
   async function deleteChat(id) {
+    if(!await ask("Удалить переписку с Квалмом?"))return;
     setDeleting(true);
     setError("");
     try {
@@ -104,7 +107,7 @@ function AccountChat({ accountId }) {
       setChats(next);
       if (id === activeId) setActiveId(next[0].id);
     } catch (err) {
-      setError(err.message);
+      setError(failure(err));
     } finally {
       setDeleting(false);
     }
@@ -129,7 +132,7 @@ function AccountChat({ accountId }) {
         )
       );
     } catch (err) {
-      setError(err.message);
+      setError(failure(err));
       setInput(text);
     } finally {
       setPendingText("");
@@ -177,7 +180,7 @@ function AccountChat({ accountId }) {
                       <span className="chat_list_title">{c.title}</span>
                       <span className="chat_list_meta">
                         {new Date(c.createdAt).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}
-                        {" · "}{c.messages.filter((m) => m.role === "user").length} соо.
+                        {" "}{c.messages.filter((m) => m.role === "user").length} соо.
                       </span>
                     </button>
                     <button
@@ -196,7 +199,7 @@ function AccountChat({ accountId }) {
             )}
 
             <div className="chat_hint">
-              Квалм — твой личный помощник. Он не заменяет специалиста. Если тебе сейчас очень плохо и
+              Квалм помогает тебе разобраться в мыслях. Он не заменяет специалиста. Если тебе сейчас очень плохо и
               ты думаешь о том, чтобы причинить себе вред, позвони на бесплатную линию:
               8-800-2000-122 (для детей и подростков) или 051 (для взрослых, Москва).
             </div>
@@ -210,7 +213,7 @@ function AccountChat({ accountId }) {
                 ) : (
                   <div key={i} className="chat_row chat_row_ai">
                     <Qualm className="chat_avatar" still={sending || i < messages.length - 1} />
-                    <div className="chat_bubble chat_bubble_ai"><span className="sr-only">Квалм </span>{m.text}</div>
+                    <div className="chat_bubble chat_bubble_ai"><span className="sr-only">Квалм </span>{m.text.replace(/[\u2022\u00b7]/g,"").replace(/\s*\u2014\s*/g,", ")}</div>
                   </div>
                 )
               )}

@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tile" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:background="@drawable/widget_bg" android:paddingStart="8dp" android:paddingEnd="12dp"
+    android:paddingTop="5dp" android:paddingBottom="5dp">
+    <ImageView android:layout_width="52dp" android:layout_height="match_parent"
+        android:layout_marginEnd="6dp" android:scaleType="fitCenter"
+        android:src="@drawable/qualm_calm" android:contentDescription="Квалм"/>
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center_vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textColor="#D0F6A0" android:textSize="11sp"
+            android:textStyle="bold" android:letterSpacing=".03" android:text="Фраза дня"/>
+        <TextView android:id="@+id/widgetCopy" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:gravity="center_vertical" android:includeFontPadding="false"
+            android:textColor="#FFFDEB" android:textSize="13sp" android:ellipsize="end"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="1sp"
+            android:text="Иногда полезнее всего ненадолго остановиться."/>
+    </LinearLayout>
+</LinearLayout>

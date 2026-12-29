@@ -47,7 +47,7 @@ test("Sticker messages retain every mood and do not change unrelated text",()=>{
   for(const mood of moods){
     const message=stickerText(mood);
     assert.deepEqual(asSticker(message),mood);
-    assert.equal(messagePreview(message),"Стикер · "+mood.label);
+    assert.equal(messagePreview(message),"Стикер "+mood.label);
     assert.equal(asSticker(message+" привет"),undefined);
   }
   assert.equal(messagePreview("Привет!"),"Привет!");

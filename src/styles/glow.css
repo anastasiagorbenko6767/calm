@@ -1,0 +1,39 @@
+.feed-modal.glow-dialog{
+  --feed-paper:var(--paper);--feed-ink:var(--pine);--feed-rule:#77a59155;--gutter:18px;
+  max-width:440px;background:var(--paper);color:var(--pine)
+}
+.glow-dialog .icon-tap{width:42px;height:42px;display:grid;place-items:center;cursor:pointer;background:none;border:0;color:inherit}
+.glow-dialog .feed-icon{width:22px;height:22px}
+.glow-studio{padding:14px 18px 19px;display:grid;gap:12px}
+.glow-studio .my-card .look-preview{min-height:96px}
+.tint-pad{
+  height:clamp(115px,23dvh,190px);border-radius:18px;position:relative;touch-action:none;cursor:crosshair;
+  background:linear-gradient(transparent,#000),linear-gradient(to right,#fff,transparent),var(--tone);
+  box-shadow:inset 0 0 0 1px #71957d60
+}
+.tint-pad i,.hex-line i{border-radius:50%;background:var(--tint);box-shadow:0 0 0 1px #071c2866,0 1px 5px #071c2840}
+.tint-pad i{pointer-events:none;position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border:3px solid white}
+.tint-pad input{position:absolute;height:1px;width:1px;opacity:0;pointer-events:none}
+.tint-pad:focus-within{outline:2px solid currentColor;outline-offset:3px}
+.glow-studio .hue-rail{
+  --spectrum:linear-gradient(to right,red,#ff0,#0f0,#0ff,blue,#f0f,red);
+  appearance:none;background:var(--spectrum) center/100% 14px no-repeat;border:0;min-width:0;
+  width:100%;margin:0;height:35px;cursor:pointer;clip-path:inset(0 round 18px)
+}
+.hue-rail::-webkit-slider-thumb{appearance:none;width:25px;height:25px;border:3px solid white;background:var(--tint);border-radius:50%;box-shadow:0 1px 4px #071c2877}
+.hue-rail::-moz-range-thumb{width:21px;height:21px;border:3px solid white;background:var(--tint);border-radius:50%;box-shadow:0 1px 4px #071c2877}
+.hex-line,.hex-line span,.glow-choices{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800}
+.hex-line span{padding:0 8px 0 14px;background:var(--light);border-radius:15px}
+.hex-line i{width:23px;height:23px}
+.hex-line input{border:0;font:700 16px monospace;color:inherit;text-transform:uppercase;background:transparent;width:9ch;height:44px}
+.glow-choices button{flex:1;min-height:45px}
+/* Keep the avatar and its background in one flat compositing context, also
+   during the sheet entrance. The two planes previously crossed on Android. */
+.glow-dialog[open] .feed-layer,.glow-studio .my-card .look-preview,
+.glow-studio .my-card .look-preview .portrait{animation:none;transform:none;transform-style:flat}
+.glow-studio .my-card .look-preview{isolation:isolate}
+.glow-studio .my-card .look-preview .portrait{position:relative;z-index:1}
+@media(prefers-reduced-motion:no-preference){
+ .feed-modal.glow-dialog[open] .feed-layer{animation:glow-in .18s ease-out}
+ @keyframes glow-in{from{opacity:0}}
+}

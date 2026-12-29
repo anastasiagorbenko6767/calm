@@ -1,3 +1,4 @@
+import {singleSheet} from "../src/lib/notebook.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -92,4 +93,59 @@ test("Telegram pairing, draft recovery, appending, visit streak, privacy and unl
   await msg("/chat");
   await msg("Привет");
   assert.deepEqual(model,["Привет"]);
+});
+test("Notebook unlock, session isolation, stale revisions and media",async t=>{
+  const db=new Database(":memory:");
+  db.pragma("foreign_keys=ON");
+  db.exec("CREATE TABLE accounts(id INTEGER PRIMARY KEY); INSERT INTO accounts VALUES(1),(2); CREATE TABLE sessions(token_hash TEXT PRIMARY KEY); INSERT INTO sessions VALUES('s1'),('s2')");
+  const auth=(req,res,next)=>{req.account={id:+req.get("account")};req.sessionHash="s"+req.account.id;next();};
+  const app=express();
+  app.use(express.json({limit:"24mb"}));
+  app.use("/daily",createDaily(db,auth));
+  app.use(createJournal(db,auth,async pin=>pin,async(a,b)=>a===b,()=>false,()=>{}));
+  const server=app.listen(0,"127.0.0.1");
+  t.after(()=>{server.close();db.close();});
+  await once(server,"listening");
+  async function send(account,path,body,status=200,method=body?"POST":"GET"){
+    const response=await fetch("http://127.0.0.1:"+server.address().port+"/"+path,{
+      method,headers:{account:String(account),"Content-Type":"application/json"},body:JSON.stringify(body)
+    });
+    assert.equal(response.status,status,path);
+    if(status===200)return response.json();
+  }
+
+  const {token}=await send(1,"setup",{pin:"0123"});
+  const second=await send(2,"setup",{pin:"8989"});
+  const note={title:"Monday",paper:"dots",tasks:[{done:false,text:"Read"}],pages:[
+    {html:"<strong>Hello</strong>",rows:[],ink:[{pen:"chalk",color:"#123abc",points:"0,0 1,1"}],audio:"data:audio/webm;base64,AAAA"}]};
+  const {id,revision}=await send(1,"books/save",{token,note});
+  assert.deepEqual((await send(1,"books/get",{token,id})).note,note);
+  await send(2,"books/get",{token,id},403);
+  await send(2,"books/get",{token:second.token,id},404);
+  await send(2,"books/delete",{token:second.token,id,revision},409);
+  await send(1,"books/save",{token,id,revision,note});
+  await send(1,"books/save",{token,id,revision,note},409);
+  const track={src:note.pages[0].audio,x:50,y:130};
+  const page={html:"я".repeat(1600000),space:"px",tracks:[track,{...track,y:250}],rows:[],ink:[]};
+  const large={...note,paper:"plain",pages:[page]};
+  const saved=await send(1,"books/save",{token,note:large});
+  const sheet=(await send(1,"books/get",{token,id:saved.id})).note.pages[0];
+  assert.equal(sheet.html.length,1600000);
+  assert.deepEqual(sheet.tracks,page.tracks);
+  page.tracks[0].src="https://invalid.test/audio";
+  await send(1,"books/save",{token,note:large},400);
+  await send(1,"books/renew",{token});
+  await send(1,"lock",{token},204);
+  await send(1,"books/list",{token},403);
+});
+
+test("Old sheets preserve content, stickers, ink and voice without repeat conversion",()=>{
+  const sheet={html:"Hello",rows:[{x:50,y:75,symbol:"🌻"}],ink:[{points:"50,0 1000,2500"}],audio:"data:audio/webm;base64,AAAA"};
+  const result=singleSheet([sheet,{...sheet,html:"<b>World</b>"}],[400,600]);
+  assert.equal(result.html,"<div>Hello</div><div><b>World</b></div>");
+  assert.deepEqual(result.rows.map(r=>r.y),[300,850]);
+  assert.deepEqual(result.ink.map(s=>s.points),["50,0 1000,100","50,400 1000,550"]);
+  assert.deepEqual(result.tracks.map(s=>s.y),[364,964]);
+  assert.equal(result.tracks[1].src,sheet.audio);
+  assert.deepEqual(singleSheet([result],[700]),result);
 });

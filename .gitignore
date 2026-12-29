@@ -30,3 +30,5 @@ android/app/release
 # ngrok
 scripts/ngrok.log
 scripts/ngrok-error.log
+*firebase-adminsdk*.json
+service-account*.json

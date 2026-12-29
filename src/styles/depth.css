@@ -1,0 +1,91 @@
+/* The pond is drawn at 700 × 450. Centre the blossom on the front pad. */
+.pond .water-lily{
+  display:block;position:absolute;left:72%;top:87%;width:18%;aspect-ratio:1;
+  background:none;color:inherit;padding:0;border:0;border-radius:50%;
+  transform:translate(-50%,-50%);cursor:pointer;touch-action:manipulation
+}
+.water-lily:focus-visible{outline:2px solid #fff3ae}
+.lily-stage,.lily-flower{display:block;position:absolute;inset:0;pointer-events:none}
+.lily-pool{
+  position:absolute;inset:39% 3% 39%;border-radius:50%;
+  background:radial-gradient(ellipse,#4c8048 22%,#8dba61 64%,#97c96b);
+  box-shadow:0 3px 0 #30634b,0 6px 6px #143f4944
+}
+.lily-pool:before{content:"";position:absolute;inset:-45% -20%;border-radius:50%;border:1px solid #e6ffcb87}
+.lily-flower{transform:perspective(380px) rotateX(56deg) rotateZ(-8deg);transform-style:preserve-3d}
+.lily-flower i{position:absolute;display:block}
+.lily-flower :is(.lily-outer,.lily-inner){
+  --lift:-20deg;left:37%;bottom:50%;width:26%;height:44%;border-radius:60% 60% 48% 48% / 95% 95% 28% 28%;
+  background:linear-gradient(90deg,#fda4b8,#fff4d8 38%,#ffb7bd 83%);
+  box-shadow:inset 0 -7px 8px #de597c66,inset 0 2px 2px #fff8dfae;
+  transform-origin:50% 100%;transform:rotateZ(var(--azimuth)) rotateX(var(--lift))
+}
+.lily-flower .lily-inner{
+  --lift:-49deg;left:38%;width:24%;height:34%;
+  background:linear-gradient(105deg,#ffbcc1,#fff9df 55%,#ffd1b6)
+}
+.lily-flower .lily-heart{
+  inset:40%;border-radius:50%;background:radial-gradient(circle at 42% 32%,#fff5b4,#ffc44d 54%,#ed9149);
+  transform:translateZ(11px) rotateX(-33deg);box-shadow:0 0 8px 3px #ffdb7488
+}
+html[data-theme=night] .lily-pool{background:radial-gradient(ellipse,#7a9773,#447f68)}
+html[data-theme=night] .lily-flower .lily-outer{background:linear-gradient(90deg,#b99ac9,#fff2ce 38%,#e0a4ca 85%)}
+@media(prefers-reduced-motion:no-preference){
+ .lily-flower{animation:lily-sway 5.5s ease-in-out infinite alternate}
+ .lily-flower :is(.lily-outer,.lily-inner){animation:lily-open 1.7s var(--lag) cubic-bezier(.22,.68,.26,1) backwards}
+ .blooming .lily-pool:before{animation:lily-wave 1.55s ease-out}
+ .lily-light{
+   position:absolute;top:38%;left:47%;width:5px;height:5px;border-radius:50%;
+   background:#fffedd;box-shadow:0 0 7px 2px #ffe380;animation:lily-rise 1.65s var(--lag) ease-out both
+ }
+ @keyframes lily-open{
+   from{transform:rotateZ(var(--azimuth)) rotateX(-80deg) scale(.74)}
+   62%{transform:rotateZ(var(--azimuth)) rotateX(calc(var(--lift) + 10deg))}
+ }
+ @keyframes lily-sway{to{transform:perspective(380px) rotateX(49deg) rotateZ(9deg) translateZ(2px)}}
+ @keyframes lily-wave{from{transform:scale(.6)}to{transform:scale(2.1);opacity:0}}
+ @keyframes lily-rise{
+   0%{opacity:0;transform:translate(0,0) scale(.4)}
+   25%{opacity:1}
+   100%{opacity:0;transform:translate(var(--wind),-94px) scale(.55)}
+ }
+ /* Single-plane card transitions keep lettering and illustrations together. */
+ .page-transition :is(.home .activity,.discover a,.meadow>button,.catalog .test).reveal-on-scroll{
+   animation:none;transform-origin:50% 40%;transform:perspective(760px) translate3d(0,15px,-30px) rotateX(-11deg);
+   transition:opacity .35s ease,transform .52s var(--ease),box-shadow .3s ease!important
+ }
+ .page-transition :is(.home .activity,.discover a,.meadow>button,.catalog .test).reveal-visible{transform:none}
+ .page-transition :is(.home .activity,.discover a,.meadow>button,.catalog .test).reveal-visible:active{
+   transform:perspective(640px) rotateX(4deg) translateZ(-14px);transition-duration:.13s!important
+ }
+ .home .shortcuts a span{
+   box-shadow:inset 0 2px 1px #ffffff94,inset 0 -4px 1px #193a472b,0 5px 8px #081e2338;
+   transform-origin:50% 90%;animation:shortcut-land .68s var(--ease) backwards;
+   transition:transform .28s var(--ease),box-shadow .26s
+ }
+ .home .shortcuts a:nth-child(2) span{animation-delay:.08s}
+ .home .shortcuts a:nth-child(3) span{animation-delay:.16s}
+ .home .shortcuts a:nth-child(4) span{animation-delay:.24s}
+ .home .shortcuts a:active span{transform:perspective(200px) rotateX(24deg);box-shadow:inset 0 3px 6px #143f3540}
+ @keyframes shortcut-land{
+   from{opacity:0;transform:perspective(240px) rotateX(-60deg) translateY(-8px)}
+   68%{transform:perspective(240px) rotateX(12deg)}
+ }
+ .home .home-actions a:active{transform:perspective(480px) rotateX(6deg) scale(.975)}
+ .thread .pin-strip,.badges>div.earned{transform-origin:top;animation:pin-fold .36s var(--ease) backwards}
+ @keyframes pin-fold{from{opacity:0;transform:perspective(520px) rotateX(-36deg)}}
+ .journal .journal-tabs button[aria-pressed=true],.profile-label .function-icon{
+   animation:catch-light .42s var(--ease)
+ }
+ @keyframes catch-light{from{transform:perspective(350px) rotateY(-27deg) scale(.92)}}
+ @media(max-width:1180px){
+  .header .nav-links.is-open{transform-origin:top right;animation:menu-swing .32s var(--ease) backwards}
+  @keyframes menu-swing{from{opacity:0;transform:perspective(900px) rotateY(-18deg) rotateX(-6deg) scale(.96)}}
+ }
+ @media(hover:hover){
+  .page-transition :is(.home .activity,.discover a,.meadow>button,.catalog .test).reveal-visible:hover{
+    transform:perspective(780px) rotateX(3deg) rotateY(-2deg) translateY(-3px);box-shadow:0 12px 24px #081e232e
+  }
+  .home .shortcuts a:hover span{transform:perspective(220px) rotateY(-18deg) translateY(-3px)}
+ }
+}

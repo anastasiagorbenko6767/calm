@@ -1,3 +1,4 @@
+import {failure} from "../components/Failure";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Shell from "../components/Shell";
@@ -19,7 +20,7 @@ export default function Reset() {
       await resetPassword(token, password);
       setDone(true);
     } catch (err) {
-      setError(err.message);
+      setError(failure(err));
     }
   }
 

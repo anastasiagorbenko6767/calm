@@ -9,6 +9,17 @@ import "./styles/navigation.css";
 import "./styles/club.css";
 import "./styles/qualm-actions.css";
 import "./styles/update.css";
+import "./styles/moments.css";
+import "./styles/feed.css";
+import "./styles/spring.css";
+import "./styles/lagoon.css";
+import "./styles/lotus.css";
+import "./styles/moon.css";
+import "./styles/grove.css";
+import "./styles/night.css";
+import "./styles/glow.css";
+import "./styles/replies.css";
+import "./styles/depth.css";
 
 // The first screen must render even when Google Fonts is unreachable.
 const fonts=document.createElement("link");

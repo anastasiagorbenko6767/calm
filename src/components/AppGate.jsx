@@ -1,3 +1,4 @@
+import {failure} from "./Failure";
 import { createContext,useContext,useEffect,useRef,useState } from "react";
 import { useLocation,useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -28,7 +29,7 @@ function Splash(){
 function Code({value,onChange,label}){
   return <label className="pin-label">{label}
     <input required type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="off"
-      value={value} onChange={e=>onChange(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="••••••"/>
+      value={value} onChange={e=>onChange(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="6 цифр"/>
   </label>;
 }
 
@@ -50,7 +51,7 @@ export function PinSettings(){
       update(!disable);
       setOld("");setNext("");setAgain("");
       setSaved(disable?"Вход без PIN включён.":"PIN сохранён на этом устройстве.");
-    }catch(e){setError(e.message);}
+    }catch(e){setError(failure(e));}
     finally{setBusy(false);}
   }
   return <form className="flow pin-settings" onSubmit={e=>{e.preventDefault();save(false);}}>
@@ -86,7 +87,7 @@ function Welcome({finish}){
         ].map(([icon,title,text])=><div key={title}><FontAwesomeIcon icon={icon}/><span><b>{title}</b>{text}</span></div>)}
       </div>
       <button className="welcome-lock" aria-expanded={setup} onClick={()=>setSetup(!setup)}>
-        <FontAwesomeIcon icon={enabled?faCheck:faLock}/> {enabled?"PIN для входа настроен":"Задать PIN для входа · по желанию"}
+        <FontAwesomeIcon icon={enabled?faCheck:faLock}/> {enabled?"PIN для входа настроен":"Задать PIN для входа (по желанию)"}
       </button>
       {setup&&<div className="sheet"><PinSettings/></div>}
       {user?<button className="welcome-go" onClick={()=>finish("/")}>Открыть Calm</button>:<>
@@ -106,7 +107,7 @@ function Unlock({onUnlock}){
     if(busy)return;
     setBusy(true);setError("");
     try{await verifyPin(pin);if(!document.hidden)onUnlock();}
-    catch(e){setError(e.message);}
+    catch(e){setError(failure(e));}
     finally{setBusy(false);setValue("");}
   }
   return <main className="entry unlock">
@@ -147,7 +148,16 @@ export default function AppGate({children}){
       document.body.classList.add("pin-covered");
       setLocked(true);
     };
-    const check=()=>{if(document.hidden)hide();};
+    let away=0;
+    const check=()=>{
+      if(document.hidden){away=Date.now();document.body.classList.add("pin-covered");}
+      else if(away){
+        const grace=localStorage.getItem("calm:grace")==="yes"?60000:0;
+        if(Date.now()-away>=grace)hide();
+        else if(!document.querySelector(".unlock"))document.body.classList.remove("pin-covered");
+        away=0;
+      }
+    };
     document.addEventListener("visibilitychange",check);
     window.addEventListener("pagehide",hide);
     check();

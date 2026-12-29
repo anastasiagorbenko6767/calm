@@ -1,3 +1,4 @@
+import {useState} from "react";
 import Qualm from "./Qualm";
 
 function Lotus({ x, y, size }) {
@@ -26,6 +27,25 @@ function Bank({ x, scale }) {
       <path d="M6 0 Q-10 -98 -61 -113 Q-18 -63 -24 0 M16 0 Q41 -58 77 -53 Q38 -20 48 0" fill="#71ad68" />
     </g>
   </g>;
+}
+
+// The front flower has two rings of petals hinged at the centre of its pad.
+function WaterLily(){
+  const [bloom,setBloom]=useState(0);
+  return <button type="button" className="water-lily" aria-label="Распустить кувшинку" onClick={()=>setBloom(n=>n+1)}>
+    <span key={bloom} className={bloom?"lily-stage blooming":"lily-stage"} aria-hidden="true">
+      <span className="lily-pool"/>
+      <span className="lily-flower">
+        {[8,6].map((number,layer)=>Array.from({length:number},(_,i)=>
+          <i className={layer?"lily-inner":"lily-outer"} key={layer+"-"+i}
+            style={{"--azimuth":(360*i/number+layer*22.5)+"deg","--lag":(i%3)*45+layer*55+"ms"}}/>
+        ))}
+        <i className="lily-heart"/>
+      </span>
+      {bloom>0&&[0,1,2,3,4].map(i=><i className="lily-light" key={i}
+        style={{"--wind":(i-2)*19+"px","--lag":(i%3)*140+"ms"}}/>)}
+    </span>
+  </button>;
 }
 
 export default function Pond() {
@@ -78,7 +98,7 @@ export default function Pond() {
         <path d="M404 344L472 355A165 34 0 1 1 504 342Z" fill="url(#pad)" stroke="#508e50" strokeWidth="3" />
         <ellipse cx="351" cy="327" rx="103" ry="17" fill="#497638" opacity=".48" />
         <Lotus x={151} y={348} size={.91} /><Lotus x={559} y={293} size={.73} />
-        <Lotus x={504} y={395} size={1.22} />
+        <ellipse cx="504" cy="395" rx="60" ry="12" fill="#498d60" />
         <Bank x={6} scale={.65} /><Bank x={691} scale={-1.08} />
         <g className="dragonfly" transform="translate(192 169)">
           <g transform="rotate(-20)" fill="#fafff4">
@@ -90,6 +110,7 @@ export default function Pond() {
         {[[143,211],[193,295],[553,201],[591,163],[324,398],[442,77]].map(([x,y],i) =>
           <path key={x} className="pond-spark" style={{animationDelay: -i*.6+"s"}} fill="#fffad5" d={`M${x} ${y}q1 10 9 11q-8 1 -9 11q-1 -10 -9 -11q8 -1 9 -11`} />)}
       </svg>
+      <WaterLily/>
       <div className="pond-friend" data-keep-clear><Qualm face="good"/></div>
     </div>
   );

@@ -31,7 +31,7 @@ export default function Tests() {
           <div className="catalog">
             {matches.map(q => (
               <article className="test" key={q.slug}>
-                <p className="duration">{q.card.duration}</p>
+                <p className="duration">{q.recent?"✦ Новое ":""}{q.card.duration}</p>
                 <h2>{q.title}</h2>
                 <p>{q.intro}</p>
                 <details>

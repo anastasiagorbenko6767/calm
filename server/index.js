@@ -246,6 +246,9 @@ function identify(req, res, next) {
 app.use("/api", identify);
 // Parse larger image payloads only after authentication on the publishing route.
 app.post("/api/club/tests",requireAccount,express.json({limit:"12mb"}));
+app.post("/api/club/dm/:id/send",requireAccount,express.json({limit:"5mb"}));
+app.post("/api/journal/books/save",requireAccount,express.json({limit:"24mb"}));
+app.post(["/api/club/edit/:kind/:id","/api/club/posts","/api/club/stories"],requireAccount,express.json({limit:"230kb"}));
 app.use(express.json({ limit:"50kb" }));
 
 function requireAccount(req, res, next) {
@@ -260,6 +263,10 @@ app.use("/api/club", createClub(db, requireAccount, (req,res,next)=>{
   registerHit(key,60000);
   next();
 }, isAdmin));
+// Reads enforce the expiry immediately, even between physical cleanups.
+const pruneStories=db.prepare("DELETE FROM stories WHERE expires<=?");
+pruneStories.run(Date.now());
+setInterval(()=>pruneStories.run(Date.now()),15*60*1000).unref();
 app.use("/api/journal", createJournal(db, requireAccount, hashPassword, checkPassword, isLimited, registerHit));
 app.use("/api/forum", createForum(db, requireAccount, (req, res, next) => {
   const key = `forum|${req.account.id}`;
@@ -270,6 +277,9 @@ app.use("/api/forum", createForum(db, requireAccount, (req, res, next) => {
   next();
 }));
 
+import {savedAccounts} from "./saved.js";
+const enterAccount=savedAccounts(app,db,{readCookie,newToken,sha,nowIso,startSession,publicUser,secure:COOKIE_SECURE,days:SESSION_DAYS});
+
 // ---------- аккаунты ----------
 app.post("/api/auth/register", async (req, res) => {
   const ip = req.ip;
@@ -278,14 +288,19 @@ app.post("/api/auth/register", async (req, res) => {
 
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
-  const name = String(req.body?.name || "").trim().slice(0, 60);
+  const name=typeof req.body?.name==="string"?req.body.name.trim():"";
+  if(!name||name.length>60)return res.status(400).json({error:"Укажи имя до 60 символов."});
   if (!EMAIL_RE.test(email) || email.length > 254) return res.status(400).json({ error: "Проверьте адрес почты" });
   if (password.length < 8 || password.length > 100) return res.status(400).json({ error: "Пароль должен быть от 8 до 100 символов" });
   if (q.accountByEmail.get(email)) return res.status(409).json({ error: "Эта почта уже зарегистрирована. Попробуйте войти" });
 
-  const info = q.insertAccount.run(email, name, await hashPassword(password), nowIso());
+  const hash=await hashPassword(password);
+  if((req.body?.saveFrom??0)!==(req.account?.id??0)||(req.account&&!q.sessionAccount.get(req.sessionHash,nowIso()))){
+    return res.status(409).json({error:"Аккаунт изменился. Открой список заново."});
+  }
+  const info = q.insertAccount.run(email, name, hash, nowIso());
   const account = q.accountById.get(info.lastInsertRowid);
-  startSession(res, account.id);
+  if(!enterAccount(req,res,account))return;
   sendLink(account, "verify").catch((e) => console.error("mail error:", e.message));
   res.status(201).json({ user: publicUser(account) });
 });
@@ -305,7 +320,7 @@ app.post("/api/auth/login", async (req, res) => {
   }
   hits.delete(key);
   q.purgeSessions.run(nowIso());
-  startSession(res, account.id);
+  if(!enterAccount(req,res,account))return;
   res.json({ user: publicUser(account) });
 });
 

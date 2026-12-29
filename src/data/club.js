@@ -1,18 +1,22 @@
+import {milestones} from "./community.js";
 export const interests = ["Книги", "Музыка", "Кино", "Игры", "Рисование", "Природа", "Спорт", "Путешествия", "Животные", "Фотография"];
 export const faces = ["good", "amazing", "okay", "meh", "bad", "awful"];
+export const halos={orbit:"Орбита",ring:"Кольцо",stars:"Искры",petals:"Лепестки",none:"Без света"};
 export const frames = [
   ["mint", "Мята"], ["sky", "Небо"], ["peach", "Персик"],
   ["lagoon","Лагуна"],["rose","Шиповник"],["night","Ночь"],["honey","Мёд"],["berry","Смородина"],
-  ["gold", "Рассвет", "3 фразы дня"], ["lilac", "Сирень", "Создать тест"]
+  ["opal","Опал","Победить во всех трёх играх"], ["gold", "Рассвет", "Зайти 3 дня подряд"], ["lilac", "Сирень", "Создать тест"]
 ];
 export const charms = [
   ["none", "Без украшения"], ["flower", "Ромашка"], ["leaf", "Листочек"],
   ["moon","Луна"],["heart","Сердце"],["bow","Бант"],["butterfly","Бабочка"],["mushroom","Гриб"],["sun","Солнце"],
-  ["crown", "Корона", "Пройти «Хор пруда»"], ["stars", "Созвездие", "7 фраз дня"]
+  ["lotus","Лотос","Найти все пары"], ["firefly","Светлячок","Зажечь все огоньки"],
+  ["crown", "Корона", "Пройти «Хор пруда»"], ["stars", "Созвездие", "Зайти 7 дней подряд"],
+  ...milestones.map(([id,title,goal])=>[id,title,goal])
 ];
 
-export const covers = {forest:"Роща",dusk:"Закат",lake:"Озеро",mist:"Туман",aurora:"Сияние",lilies:"Кувшинки"};
-export const icons = {flower:"🌼",leaf:"🌱",stars:"✨",crown:"👑",moon:"🌙",heart:"💚",bow:"🎀",butterfly:"🦋",mushroom:"🍄",sun:"☀️"};
+export const covers = {forest:"Роща",dusk:"Закат",lake:"Озеро",mist:"Туман",aurora:"Сияние",lilies:"Кувшинки",ocean:"Прибой",orchard:"Сакура",berry:"Сумерки",mint:"Мята",peaks:"Горы",space:"Космос",sand:"Дюны",rain:"Дождь"};
+export const icons = {...Object.fromEntries(milestones.map(([id,,,,,icon])=>[id,icon])),lotus:"🪷",firefly:"💫",flower:"🌼",leaf:"🌱",stars:"✨",crown:"👑",moon:"🌙",heart:"💚",bow:"🎀",butterfly:"🦋",mushroom:"🍄",sun:"☀️"};
 
 // Старые тесты хранили массив строк, где порядок ответов соответствовал результатам.
 export function normalizeQuiz(q) {

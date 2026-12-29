@@ -3,6 +3,7 @@ import "../styles/qualm.css";
 
 // Coordinates follow the original frog.png, cropped to the visible outline.
 const mouths = {
+  angry: "M176 249 Q300 168 421 249",
   amazing: "M162 230 Q298 254 434 230 Q298 364 162 230Z",
   good: "M162 230 Q298 295 434 230",
   okay: "M162 230 H434",
@@ -26,6 +27,7 @@ function Eye({ face, right }) {
             <circle cx="4" cy={face === "bad" ? 5 : -3} r="3.6" fill="white" stroke="none" />
           </g>
         )}
+        {face === "angry" && <path d="M-25 -22 L27 -4" strokeWidth="14" />}
         {face === "meh" && <path d="M-25 -14 L25 1" strokeWidth="13" />}
         {face === "bad" && <path d="M-24 0 L19 -20" strokeWidth="12" />}
       </g>

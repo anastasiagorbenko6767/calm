@@ -1,0 +1,64 @@
+.journal .notebook{min-width:0;max-width:100%;color:#1d483c;background:#eef4df;border-radius:23px;padding:clamp(10px,2.4vw,25px);box-shadow:0 16px 42px #082a2629}
+.journal .notebook :is(h2,p,small){color:#275645}
+.journal .notebook button,.journal .notebook select{appearance:auto;background:#dcecd0;color:#245142;border:0;min-height:36px;border-radius:14px;padding:7px 11px;font:750 14px var(--font-ui);cursor:pointer;flex:none}
+.journal .notebook button[aria-pressed=true],.journal .notebook .book-head button:last-child{background-color:#1b624b;color:#f4ffe4}
+.notebook .book-head,.notebook .note-row,.notebook .tasks>div,.notebook .bar-rail{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:5px 0}
+.notebook .note-row{border-bottom:1px solid #c2d6c1;padding:7px 0}
+.journal .note-row button:first-child{text-align:left;overflow-wrap:anywhere;flex:1;min-width:0;background:none}
+.note-row strong{font-size:18px}
+.journal .notebook input:not([type=checkbox],[type=range],[type=file]){display:block;width:100%;min-width:0;background:#fdfef3;border:0;color:#174938;font:600 16px var(--font-ui);border-radius:12px;padding:11px}
+.journal .notebook input.book-title{margin:10px 0;font:800 21px var(--font-ui)}
+.notebook .book-toolbar{border-radius:13px;background:#eef6e9;padding:4px;position:sticky;top:calc(65px + env(safe-area-inset-top));z-index:3;box-shadow:0 2px 8px #11241712}
+.notebook .bar-rail{overflow:auto;scrollbar-width:thin;justify-content:flex-start;max-width:100%;white-space:nowrap}
+.notebook button.bold{font-weight:1000}.notebook button.italic{font-style:italic}.notebook button.underline{text-decoration:underline}.notebook button.strikeThrough{text-decoration:line-through}
+.journal .swatch-rail button{width:29px;height:29px;min-height:29px;border-radius:50%;border:3px solid #fbf9ed}
+.journal .swatch-rail button[aria-pressed=true]{box-shadow:inset 0 0 0 2px white}
+.journal .swatch-rail small{font-size:12px}
+.notebook .paper{isolation:isolate;position:relative;border-radius:6px;overflow:hidden;min-height:390px}
+.notebook .paper .book-text{padding:18px 12px 110px;outline:none;min-height:max(440px,65dvh);overflow-wrap:anywhere;white-space:pre-wrap;font:17px/1.65 var(--font-ui);color:#254437;caret-color:#14774c;user-select:text;scroll-margin-top:220px}
+.notebook .book-text:empty:before{content:"О чём сейчас думаешь?";color:#778779}
+.notebook .book-text :is(ul,ol){padding-left:21px}
+.notebook .ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.notebook .ink[data-draw=true]{pointer-events:auto;touch-action:none;cursor:crosshair}
+.journal .notebook.writing{background:#fffcf2;padding:10px;overflow:visible}
+.notebook .book-head{gap:4px;margin:0 0 8px}
+.notebook .book-head h2{flex:1;font-size:21px;margin:0 5px}
+.notebook .book-head small{text-align:center;font-size:12px}
+.journal .notebook.writing input.book-title{font:850 23px var(--font-ui);margin:0;padding:13px 10px 18px;background:transparent;box-shadow:none}
+.journal .notebook.writing :is(input,textarea)::placeholder,.journal .notebook.library input::placeholder{color:#688477}
+.notebook .book-section{position:relative;min-width:0}
+.notebook .book-toolbar{border:1px solid #dfeadd;border-radius:20px;box-shadow:0 4px 16px #284a3810}
+.notebook .primary-tools{justify-content:space-between;margin:0;gap:2px;flex-wrap:wrap}
+.journal .notebook .primary-tools button{border-radius:15px;min-width:38px;min-height:39px;font-size:17px;background:transparent}
+.journal .notebook .primary-tools button[aria-pressed=true]{color:white;background:#21785e}
+.journal .notebook .primary-tools .voice-btn{background:#22795d;color:white}
+.journal .notebook .primary-tools .voice-btn[aria-pressed=true]{background:#b44443}
+.journal .notebook .art-tools>div:first-child{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:2px;max-height:124px;overflow-y:auto}
+.journal .notebook .art-tools button{font-size:21px;padding:4px;display:grid;place-items:center;min-height:38px;background:#ffffff90}
+.journal .notebook .art-tools button[aria-pressed=true]{background:#bde8cc;color:#184939}
+.journal .notebook .art-tools button .qualm{font-size:25px}
+.journal .notebook .art-tools .fine button{font-size:14px}
+.notebook .note-row{border:0;background:#fffdf2;padding:7px 10px;border-radius:18px;box-shadow:0 3px 8px #18332108;margin-top:10px}
+.journal .notebook .note-row strong{display:block;color:#154635}
+.journal .notebook .note-row small{color:#5d7569;font-size:13px}
+.journal .notebook .note-row button:last-child{background:none;color:#81695a}
+.notebook .tasks{background:#f9edbd;border-radius:8px 18px 18px 8px;padding:8px 12px 6px;border-left:4px solid #edc872;box-shadow:0 4px 8px #634d2410;margin:0 0 16px}
+.journal .notebook .tasks button{color:#695326;padding:5px 3px;background:none;border:0}
+.journal .notebook .tasks .fold-plan{width:100%;display:flex;align-items:center;gap:9px;font-size:17px}
+.notebook .tasks .fold-plan span{margin-left:auto;font-size:13px}
+.notebook .tasks progress{width:100%;height:5px;border:none;border-radius:6px;overflow:hidden;display:block;margin:2px auto 8px;accent-color:#699963}
+.notebook .tasks progress::-webkit-progress-bar{background:#ead898}
+.notebook .tasks progress::-webkit-progress-value{background:#689359;border-radius:6px}
+.notebook .tasks>div{align-items:flex-start;gap:9px;margin:3px 0}
+.notebook .tasks input[type=checkbox]{appearance:auto;flex:none;width:20px;height:20px;accent-color:#427256;margin:8px 0}
+.journal .notebook .tasks textarea{border:0;outline:0;resize:none;flex:1;min-width:0;min-height:36px;background:transparent;border-radius:0;padding:7px 0;box-shadow:none;overflow-y:hidden;font:600 16px/22px var(--font-ui);color:#403b23}
+.journal .notebook .tasks input:checked+textarea{text-decoration:line-through;opacity:.65}
+.notebook .measure-page{position:absolute;visibility:hidden;width:calc(100% - 28px);pointer-events:none;min-height:390px;padding:30px 16px 88px 31px;overflow-wrap:anywhere;white-space:pre-wrap;font:18px/30px Georgia,serif}
+.notebook .voice-slip{display:flex;align-items:center;position:absolute;z-index:2;max-width:92%;width:255px;padding:6px 5px;gap:5px;background:#d6efda;border-radius:21px;box-shadow:0 3px 10px #17382721}
+.journal .notebook .voice-slip>button{margin:0;background:none;color:#407763;width:21px;padding:0;touch-action:manipulation}
+.journal .notebook .voice-slip .drag-track{cursor:grab;touch-action:none;font-size:18px}
+.journal .notebook .voice-slip .audio-pill{flex:1;gap:5px}
+.journal .notebook .book-section>small{font-size:13px;display:block;padding:6px}
+.journal .notebook .paper .book-text :is(p,div){color:inherit;font:inherit;margin:0}
+@media(prefers-reduced-motion:no-preference){.notebook,.note-row,.notebook .tasks{animation:note-in .22s ease-out}}
+@keyframes note-in{from{opacity:.55;transform:translateY(6px)}to{opacity:1;transform:none}}

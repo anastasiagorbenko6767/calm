@@ -1,42 +1,81 @@
+import {failure} from "../components/Failure";
+import {ask} from "../components/Confirm";
+import {ShareTest,RunStats} from "../components/TestTools";
+import {sound} from "../lib/sound";
+import {useBack} from "../components/Navigation";
 import { useState,useEffect } from "react";
-import { Link,useParams } from "react-router-dom";
+import { Link,useNavigate,useParams } from "react-router-dom";
 import { useAuth } from "../auth";
 import { club } from "../api";
-import { funTests } from "../data/fun";
+import { funTests,funRevision } from "../data/fun";
 import { validResults,validQuestion,outcome,normalizeQuiz } from "../data/club";
 import { Space,Feedback,Avatar } from "../components/ClubUI";
 import PhotoPicker from "../components/PhotoPicker";
 import Qualm from "../components/Qualm";
 
-function Take({quiz,back}) {
+function Take({quiz,back,preview=false}) {
   const [answers,setAnswers]=useState([]);
   const i=answers.length;
-  const row=quiz.questions[i], result=!row&&quiz.results[outcome(answers)];
-  function step(next){setAnswers(next);window.scrollTo(0,0);}
-  return <section className="sheet flow">
+  const row=quiz.questions[i], winner=!row&&outcome(answers.map((n,i)=>quiz.questions[i].options[n].result));
+  useBack(()=>{if(i>0&&row)step(answers.slice(0,-1));else back();return true;});
+  function step(next){sound(next.length===quiz.questions.length?"win":"drop");setAnswers(next);window.scrollTo(0,0);}
+  if(!row)return <section className="sheet fun-finish" data-keep-clear>
+    <div className="finish-head"><button className="soft" onClick={back}>← Вернуться</button><span>{quiz.title}</span></div>
+    <ResultCard quiz={quiz} winner={winner}/>
+    {!preview&&<RunStats quiz={quiz} answers={answers}/>}
+    <button className="action" onClick={()=>step([])}>Ещё раз</button>
+    {!preview&&<ShareTest path={"/fun/run/"+quiz.id} title={quiz.title}/>}
+  </section>;
+  return <section className="sheet flow fun-steps">
     <button className="soft" onClick={back}>← Вернуться</button>
     <h2>{quiz.title}</h2>
+    {!preview&&<ShareTest path={"/fun/run/"+quiz.id} title={quiz.title}/>}
     <progress max={quiz.questions.length} value={i}/>
-    {row?<div className="flow step" key={i}>
+    <div className="flow step" key={i}>
       <small>Вопрос {i+1} из {quiz.questions.length}</small>
       <h3>{row.text}</h3>
       {row.image&&<img className="quiz-art" src={row.image} alt="Иллюстрация к вопросу"/>}
       <div className={row.options.some(o=>o.image)?"picture-grid":"flow"}>
         {row.options.map((_,j)=>{
           const o=row.options[(j+i)%row.options.length];
-          return <button className="choice" key={j} onClick={()=>step([...answers,o.result])}>
+          return <button className="choice" key={j} onClick={()=>step([...answers,(j+i)%row.options.length])}>
             {o.image&&<img src={o.image} alt={o.text?"":"Вариант "+(j+1)}/>}{o.text}
           </button>;
         })}
       </div>
       {i>0 && <button className="soft" onClick={()=>step(answers.slice(0,-1))}>Предыдущий вопрос</button>}
-    </div>:<div className="flow step" role="status">
-      <small>Твой результат</small>
-      {result.image?<img className="quiz-art" src={result.image} alt="Картинка результата"/>:<Qualm className="fun-frog" face="amazing"/>}
-      <h3>{result.text}</h3>
-      <button className="action" onClick={()=>step([])}>Ещё раз</button>
-    </div>}
+    </div>
   </section>;
+}
+
+const notes={
+  forest:[["🦦","Придумай забавное название самому обычному событию дня."],["🐾","Пройди знакомый маршрут и отыщи три детали, которые обычно ускользают."],["🍊","Пригласи кого-нибудь на чай. Даже на десять минут."]],
+  palace:[["⛵","Выбери на карте место, где никогда не была твоя компания."],["🌷","Дай вторую жизнь одной забытой вещи."],["💌","Напиши две строки тому, чьи слова ты до сих пор помнишь."]],
+  pond:[["🪽","Сегодня попробуй новую дорогу домой."],["🪷","Найди самый тихий уголок рядом и побудь там пару минут."],["✨","Устрой вечер при свете одной гирлянды."]],
+  music:[["🎷","Включи незнакомую песню и угадай, какой будет следующая нота."],["🎸","Собери плейлист из трёх песен про сегодняшний день."],["🌊","Запиши десять секунд звуков вокруг. Что слышно на заднем плане?"]],
+  weather:[["🍃","Оставь в планах свободные полчаса для спонтанной прогулки."],["☀️","Поймай на фото самый тёплый луч света за день."],["🌙","Подари одной мечте первую строчку в дневнике."],["🌦️","Включи любимую песню и потанцуй до конца припева."]],
+  place:[["⚓","Найди точку, откуда видно далеко. Дай глазам немного отдохнуть."],["🌳","Собери свой уголок для чтения из того, что есть под рукой."],["🏡","Найди рядом с домом место, куда хотелось бы пригласить друзей."]],
+  magic:[["⏳","Оставь себе пять минут, когда ничего не нужно успевать."],["🔎","Найди смешное лицо в узоре или в облаках."],["🫶","Спроси близкого человека, что его сегодня удивило."]]
+};
+function ResultCard({quiz,winner}){
+  const [flipped,turn]=useState(false);
+  const result=quiz.results[winner];
+  const note=notes[quiz.id]?.[winner];
+  const [title,description]=note?result.text.split("\n"):[result.text||"Вариант "+(winner+1)];
+  return <div className="outcome-card">
+    <small>Твой результат</small>
+    {result.image?<img className="outcome-art" src={result.image} alt="Иллюстрация к результату"/>:
+      note?<button className="pond-letter" aria-pressed={flipped} onClick={()=>turn(!flipped)}>
+        <span className="letter-turn">
+          <span className="letter-front" aria-hidden={flipped}>
+            <span className="result-pond"><Qualm face={winner%2?"good":"amazing"} flower/><i aria-hidden="true">{note[0]}</i></span>
+            <span>Открыть послание Квалма</span>
+          </span>
+          <span className="letter-back" aria-hidden={!flipped}><b>Идея на сегодня</b>{note[1]}<small>Вернуть открытку</small></span>
+        </span>
+      </button>:<Qualm className="outcome-qualm" face="amazing" flower/>}
+    {note?<><h2>{title}</h2><p>{description}</p></>:<p className="custom-outcome">{title}</p>}
+  </div>;
 }
 
 const option=result=>({text:"",result});
@@ -44,8 +83,8 @@ const question=()=>({text:"",options:[option(0),option(1)]});
 const blank=()=>({title:"",description:"",cover:"",results:[{text:""},{text:""}],questions:[question(),question()]});
 const update=(list,index,values)=>list.map((x,i)=>i===index?{...x,...values}:x);
 const without=(list,index)=>list.filter((_,i)=>i!==index);
-function Creator({user,close}) {
-  const [quiz,setQuiz]=useState(blank);
+function Creator({user,close,initial}) {
+  const [quiz,setQuiz]=useState(initial||blank);
   const [preview,setPreview]=useState(false);
   const [tab,setTab]=useState(0);
   const [n,setN]=useState(0);
@@ -57,8 +96,8 @@ function Creator({user,close}) {
   function changeRow(changes){patch(q=>({questions:update(q.questions,n,typeof changes==="function"?changes(q.questions[n]):changes)}));}
   function changeOption(i,changes){changeRow(r=>({options:update(r.options,i,changes)}));}
   function move(t,index=n){setTab(t);setN(index);window.scrollTo(0,0);}
-  function removeResult(index){
-    if(!confirm("Убрать результат? Ответы, которые вели к нему, перейдут к первому результату."))return;
+  async function removeResult(index){
+    if(!await ask("Убрать результат? Ответы, которые вели к нему, перейдут к первому результату."))return;
     patch({results:without(results,index),questions:questions.map(r=>({...r,options:r.options.map(o=>({...o,result:o.result===index?0:o.result>index?o.result-1:o.result}))}))});
   }
   async function finish(publish){
@@ -75,15 +114,16 @@ function Creator({user,close}) {
     if(unused!==-1){move(2);setMessage("Ни один ответ не ведёт к результату №"+(unused+1)+". Назначь его в списке под вариантом ответа.");return;}
     if(!publish){setPreview(true);window.scrollTo(0,0);return;}
     if(new Blob([JSON.stringify(quiz)]).size>12*1024*1024){setMessage("Тест больше 12 МБ. Удали несколько изображений.");return;}
-    if(!confirm("Тест и ссылка на страницу автора станут доступны всем. Опубликовать?"))return;
+    if(!await ask("Тест и ссылка на страницу автора станут доступны всем. Опубликовать?"))return;
     setBusy(true);
-    try {await club(user,"tests",quiz);close(true);}
-    catch(e){setMessage(e.message);setBusy(false);}
+    try {await club(user,"tests",initial?{...quiz,editId:initial.id}:quiz);close(true);}
+    catch(e){setMessage(failure(e));setBusy(false);}
   }
-  if(preview)return <Take quiz={quiz} back={()=>setPreview(false)}/>;
+  useBack(()=>{if(preview)return false;ask("Закрыть конструктор без сохранения?").then(ok=>{if(ok)close(false);});return true;});
+  if(preview)return <Take preview quiz={quiz} back={()=>setPreview(false)}/>;
   return <section className="sheet flow builder">
-    <h2>Новый тест</h2>
-    <div className="chips">{["Обложка","Итоги · "+results.length,"Вопросы · "+questions.length].map((t,i)=>
+    <h2>{initial?"Редактировать тест":"Новый тест"}</h2>
+    <div className="chips">{["Обложка","Итоги "+results.length,"Вопросы "+questions.length].map((t,i)=>
       <button key={i} aria-pressed={tab===i} onClick={()=>move(i)}>{t}</button>)}</div>
     {message && <p role="alert">{message}</p>}
     {tab===0?<div key="cover" className="flow step">
@@ -105,7 +145,7 @@ function Creator({user,close}) {
       <div className="pager">
         <button className="soft" disabled={!n} onClick={()=>move(2,n-1)}>←</button>
         <select aria-label="Номер вопроса" value={n} onChange={e=>move(2,Number(e.target.value))}>
-          {questions.map((r,i)=><option key={i} value={i}>Вопрос {i+1} · {r.text.slice(0,30)||"Новый"}</option>)}
+          {questions.map((r,i)=><option key={i} value={i}>Вопрос {i+1} {r.text.slice(0,30)||"Новый"}</option>)}
         </select>
         <button className="soft" disabled={n===questions.length-1} onClick={()=>move(2,n+1)}>→</button>
       </div>
@@ -113,7 +153,7 @@ function Creator({user,close}) {
       <PhotoPicker label="Иллюстрация" value={row.image} onChange={image=>changeRow({image})}/>
       <small>Каждый ответ даёт один балл выбранному итогу. При равенстве решает последний ответ в пользу одного из лидеров.</small>
       {row.options.map((o,i)=><div className="flow build-row" key={i}>
-        <input aria-label={"Ответ "+(i+1)} value={o.text} maxLength={160} placeholder={"Вариант "+(i+1)+" · текст или фото"} onChange={e=>changeOption(i,{text:e.target.value})}/>
+        <input aria-label={"Ответ "+(i+1)} value={o.text} maxLength={160} placeholder={"Вариант "+(i+1)+" текст или фото"} onChange={e=>changeOption(i,{text:e.target.value})}/>
         <div className="actions">
           <PhotoPicker value={o.image} onChange={image=>changeOption(i,{image})}/>
           {row.options.length>2&&<button className="soft" onClick={()=>changeRow({options:without(row.options,i)})}>Убрать ответ</button>}
@@ -126,7 +166,7 @@ function Creator({user,close}) {
       <div className="actions">
         {n+1<questions.length&&<button className="action" onClick={()=>move(2,n+1)}>Следующий →</button>}
         <button className="soft" onClick={()=>{patch({questions:[...questions,question()]});move(2,questions.length);}}>+ Вопрос</button>
-        {questions.length>2&&<button className="soft" onClick={()=>{if(confirm("Убрать этот вопрос?")){patch({questions:without(questions,n)});move(2,Math.max(0,n-1));}}}>Убрать вопрос</button>}
+        {questions.length>2&&<button className="soft" onClick={async()=>{if(await ask("Убрать этот вопрос?")){patch({questions:without(questions,n)});move(2,Math.max(0,n-1));}}}>Убрать вопрос</button>}
       </div>
     </div>}
     <div className="actions">
@@ -134,7 +174,7 @@ function Creator({user,close}) {
         <button className="soft" disabled={busy} onClick={()=>finish(false)}>Проверить</button>
         <button className="action" disabled={busy} onClick={()=>finish(true)}>Опубликовать</button>
       </>}
-      <button className="soft" disabled={busy} onClick={()=>{if(confirm("Выйти без сохранения?"))close(false);}}>Отмена</button>
+      <button className="soft" disabled={busy} onClick={async()=>{if(await ask("Выйти без сохранения?"))close(false);}}>Отмена</button>
     </div>
   </section>;
 }
@@ -149,7 +189,6 @@ function Catalog({authorId}){
   const [author,setAuthor]=useState(null);
   const [tab,setTab]=useState(authorId?1:0);
   const [next,setNext]=useState(null);
-  const [quiz,setQuiz]=useState(null);
   const [create,setCreate]=useState(false);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
@@ -161,46 +200,41 @@ function Catalog({authorId}){
       if(authorId)setAuthor(await club(user,"authors/"+Number(authorId)));
       setItems(prev=>before?[...prev,...data.items]:data.items);
       setNext(data.next);setError("");
-    } catch(e){setError(e.message);}
+    } catch(e){setError(failure(e));}
     finally{setBusy(false);}
   }
   useEffect(()=>{load();},[user?.id]);
   async function remove(id) {
-    if(!confirm("Удалить этот тест у всех пользователей?"))return;
+    if(!await ask("Удалить этот тест у всех пользователей?"))return;
     try{await club(user,"tests/"+id,undefined,"DELETE");setItems(items.filter(t=>t.id!==id));if(author)setAuthor({...author,total:author.total-1});}
-    catch(e){setError(e.message);}
+    catch(e){setError(failure(e));}
   }
-  async function show(q){
-    try{
-      setQuiz(q?.questions?normalizeQuiz(q):q?await club(user,"tests/"+q.id):null);
-      setError("");window.scrollTo(0,0);
-    }catch(e){setError(e.message);}
-  }
-  return <Space title={authorId?"Профиль автора":"Тесты для настроения"} subtitle={!quiz&&!create&&!authorId&&"Играй из любопытства. Ответы не сохраняются в профиле."}>
-    {create?<Creator user={user} close={published=>{
+  return <Space title={authorId?"Профиль автора":"Тесты для настроения"} subtitle={!create&&!authorId&&"В конце узнаешь, у скольких участников такой же результат."}>
+    {create?<Creator user={user} initial={create===true?null:create} close={published=>{
       setCreate(false);window.scrollTo(0,0);
       if(published){setTab(1);setNotice("Тест опубликован! В профиле доступна рамка «Сирень».");load();}
-    }}/>:quiz?<Take quiz={quiz} back={()=>show(null)}/>:<>
+    }}/>:<>
       {authorId?<><Link className="back-home" to="/fun">← Ко всем тестам</Link>
         {author&&<article className="sheet my-card">
           {author.face&&<div className={"portrait-cover cover-"+author.cover}><Avatar profile={author}/></div>}
-          <h2>{author.nickname}</h2><p>{author.bio}</p><small>Публикаций · {author.total}</small></article>}</>:
+          <h2>{author.nickname}</h2><p>{author.bio}</p><small>Публикаций {author.total}</small>{user&&<Link className="action" to={"/feed/author/"+author.id}>Профиль автора</Link>}</article>}</>:
         <><div className="actions">{user?<button className="action" onClick={()=>{setCreate(true);setNotice("");}}>+ Создать тест</button>:<Link to="/login">Войти и создать тест</Link>}<Link to="/tests">Психологические тесты</Link></div>
         <div className="chips"><button aria-pressed={!tab} onClick={()=>setTab(0)}>От Квалма</button><button aria-pressed={!!tab} onClick={()=>setTab(1)}>От участников</button></div></>}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       {!tab?<div className="play-catalog">{funTests.map((t,i)=><section className="sheet fun-card" key={t.id}>
         <Qualm face={["amazing","good","okay","meh"][i%4]} flower={i%2===1}/>
-        <div><h2>{t.title}</h2><small>{t.questions.length} вопр. {t.inspiration && <>· Идея <a target="_blank" rel="noreferrer" href={t.inspiration[1]}>{t.inspiration[0]}</a></>}</small></div>
-        <button className="action" onClick={()=>show(t)}>Играть</button>
+        <div><h2>{t.title}</h2><small>{t.questions.length} вопр. {t.inspiration && <>Идея <a target="_blank" rel="noreferrer" href={t.inspiration[1]}>{t.inspiration[0]}</a></>}</small></div>
+        <Link className="action" to={"/fun/run/"+t.id}>Играть</Link>
       </section>)}</div>:<>
         {!items.length && !busy && !error && <p>Здесь появится первый опубликованный тест.</p>}
         {items.map(t=><section key={t.id} className="sheet flow">
           <div className="person">{t.cover?<img className="test-cover" src={t.cover} alt=""/>:<Qualm className="fun-frog" face="good"/>}
-            <div><h3>{t.title}</h3><Link to={"/fun/"+t.owner}>{t.author}</Link> · {t.length} вопр.</div></div>
+            <div><h3>{t.title}</h3><Link to={"/fun/"+t.owner}>{t.author}</Link> {t.length} вопр.</div></div>
           <p>{t.description}</p>
           <div className="actions">
-            <button className="action" onClick={()=>show(t)}>Пройти</button>
+            <Link className="action" to={"/fun/run/"+t.id}>Пройти</Link>
+            {t.mine&&<button className="soft" onClick={async()=>{try{setCreate(await club(user,"tests/"+t.id));window.scrollTo(0,0);}catch(e){setError(failure(e));}}}>Редактировать</button>}
             {(t.mine||user?.admin)&&<button className="soft" onClick={()=>remove(t.id)}>Удалить</button>}
           </div>
           <Feedback subject={"Тест №"+t.id}/>
@@ -209,4 +243,17 @@ function Catalog({authorId}){
       </>}
     </>}
   </Space>;
+}
+export function RunQuiz(){
+  const {testId}=useParams(),{user}=useAuth();
+  const [q,set]=useState(null),[error,fail]=useState("");
+  const go=useNavigate();
+  useEffect(()=>{
+    let active=true;
+    const local=funTests.find(t=>t.id===testId);
+    if(local)set({...normalizeQuiz(local),revision:funRevision});
+    else club(user,"tests/"+testId).then(r=>{if(active)set(r);}).catch(e=>{if(active)fail(failure(e));});
+    return ()=>{active=false;};
+  },[testId]);
+  return <Space title="Тест для настроения">{q?<Take key={testId} quiz={q} back={()=>history.state?.idx?go(-1):go("/fun",{replace:true})}/>:<p>{error||"Открываем…"}</p>}</Space>;
 }

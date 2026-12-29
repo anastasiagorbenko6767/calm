@@ -1,0 +1,103 @@
+/* Calm • changing light over the pond */
+body {
+  min-height:100vh;
+  min-height:100dvh;
+  background:radial-gradient(ellipse at 87% 14%,#86c77c29,transparent 55%),
+    radial-gradient(ellipse at 0% 70%,#2c867458,transparent 69%),linear-gradient(145deg,#123f38,#20614e 58%,#2b6851) fixed;
+  background-attachment:fixed;
+  background-repeat:no-repeat;
+}
+.header { background:#133f36ef; box-shadow:0 1px 0 #f6ffe321,0 6px 26px #0e312330; }
+.home .home-welcome { background:linear-gradient(120deg,#dbf1cf,#a3d8ba); box-shadow:inset 0 1px 1px #ffffff70,0 14px 40px #0c362a35; }
+.home .sky-dusk { background:linear-gradient(120deg,#f8ebbb,#edc9a0 60%,#9dcab1); }
+.home .sky-dusk .pond-scene { filter:sepia(.26) saturate(.87); }
+.home .sky-night { background:radial-gradient(ellipse at 70% 25%,#396e6d,transparent 60%),linear-gradient(120deg,#193f41,#1a4557); color:#ecffd9; }
+.home .sky-night :is(time,.daily-label,.daily small) { color:#e4ffdd; }
+.home .sky-night .pond-scene { filter:hue-rotate(43deg) saturate(.77) brightness(.77); }
+.home .sky-night .feature-chat { background:#cbefaa; color:#133d34; }
+.home .sky-night .home-actions a.feature-chat svg { color:#19614b; }
+.home .sky-night .daily { background:#122f384f; }
+.home .daily { background:#f6ffdf61; border:1px solid #fcffe348; padding:13px 18px; border-radius:20px; }
+.home .daily blockquote { margin:4px 0; }
+.home .pond::after { content:""; position:absolute; inset:0; pointer-events:none; background:
+  radial-gradient(circle at 23% 64%,#fffcb0 1px,#ffec952b 4px,transparent 10px),
+  radial-gradient(circle at 76% 38%,#fffcb0 2px,#ffec953b 5px,transparent 13px),
+  radial-gradient(circle at 58% 17%,#fffcb0 1px,#ffec952b 4px,transparent 10px); }
+.shortcuts { display:grid; grid-template-columns:repeat(4,1fr); margin:18px auto 0; gap:10px; }
+.shortcuts a { display:flex; align-items:center; justify-content:center; gap:12px; border:1px solid #eaffd72b; padding:12px; color:#efffe7; text-decoration:none; font-size:17px; font-weight:800; border-radius:22px; background:#103a313d; }
+.shortcuts span { display:grid; place-items:center; width:45px; height:45px; border-radius:16px; background:#fee3b2; color:#794426; font-size:20px; }
+.shortcuts a:nth-child(2) span { color:#275742; background:#cef1ae; }
+.shortcuts a:nth-child(3) span { color:#465570; background:#d2e7fb; }
+.shortcuts a:nth-child(4) span { color:#584774; background:#ede1fc; }
+.shortcuts a:hover,.shortcuts a:focus-visible { background:#0c392f88; }
+.shortcuts a:active { transform:scale(.94); }
+.quiz-filter { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; margin:16px 0 8px; }
+.quiz-filter button { font:inherit; font-size:15px; color:var(--cream); min-height:42px; font-weight:800; background:#123e36a8; border:1px solid #c9efbc30; border-radius:28px; padding:10px 16px; cursor:pointer; }
+.quiz-filter [aria-pressed=true] { background:#c7ecab; color:var(--pine); }
+.main .catalog .test:has(.duration) { border-color:#efffe144; }
+@media(max-width:600px){
+  .shortcuts { margin-top:12px; gap:4px; background:#103e365c; border-radius:23px; padding:4px; }
+  .shortcuts a { flex-direction:column; gap:5px; background:none; border:none; font-size:14px; padding:9px 0; }
+  .shortcuts span { width:42px; height:42px; font-size:18px; }
+  .home .daily { padding:10px 13px; margin-top:13px; }
+  .quiz-filter button { font-size:14px; padding:9px 10px; }
+}
+@media(min-width:1181px) and (max-width:1340px){ .header .nav-links :is(a,button){ padding-inline:8px; } }
+
+/* Posts and profile */
+.profile-posts>div:first-child { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.profile-posts { padding:6px 18px 10px; font-weight:800; font-size:15px; }
+.profile-posts>div:first-child a { padding-block:8px; }
+.profile-posts>div:first-child a:last-child { font-size:14px; color:#15563e; }
+.snapshots { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; margin-top:4px; }
+.snapshots a { overflow:hidden; border-radius:14px; aspect-ratio:1; background:linear-gradient(145deg,#1e6853,#468266); color:#f3ffdc; display:grid; place-items:center; }
+.snapshots img { width:100%; height:100%; object-fit:cover; min-height:0; }
+.snapshots span { margin:10px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; font-size:clamp(12px,3vw,16px); }
+.news { margin:10px 0; background:#eff9df; border-radius:18px; padding:5px 15px; }
+.news summary { padding:11px 0; cursor:pointer; }
+.news a { display:flex; align-items:center; gap:8px; padding:11px 0; border-top:1px solid #22573f22; }
+.news a span:last-child { margin-left:auto; }
+.news .fresh,.news b { color:#175b45; font-weight:800; }
+.alert-settings,.badges { padding:5px 0 12px; line-height:1.45; text-align:left; }
+.alert-settings small,.badges small { font-size:14px; }
+
+/* Games */
+.meadow button:nth-child(3) { background:linear-gradient(120deg,#b7dadd,#d7e8d4); }
+.meadow button:nth-child(4) { background:linear-gradient(120deg,#1f4342,#31575f); color:#f0f8d3; }
+.meadow button:nth-child(4) small { color:#fde3a2; }
+.frame-opal { background:conic-gradient(#93ebcf,#e3adfa,#ffdc7f,#efd7ff,#93ebcf); }
+.badges,.badges>div { display:grid; gap:8px; }
+.badges>div { background:#cee1c9; grid-template-columns:30px 1fr; align-items:center; padding:11px 13px; border-radius:16px; }
+.badges .earned { background:linear-gradient(120deg,#ffedba,#f0f6ce); }
+.badges .earned svg { color:#a16a17; }
+.badges small { display:block; }
+.find-pairs,.glow-board { display:grid; gap:clamp(6px,2vw,12px); grid-template-columns:repeat(4,minmax(0,1fr)); width:min(100%,490px); justify-self:center; }
+.find-pairs button,.glow-board button { display:grid; place-items:center; aspect-ratio:1; color:#bdeb9e; font-size:clamp(21px,6vw,32px); padding:0; cursor:pointer; background:linear-gradient(145deg,#368262,#175443); border:2px solid #ecfdd749; border-radius:22%; box-shadow:0 4px 0 #0f443c; }
+.find-pairs button:disabled,.glow-board button:disabled { opacity:1; }
+.find-pairs button.turned,.find-pairs button.matched { background:#eff9df; border-color:#eefedb; box-shadow:0 4px 0 #89ba8c; }
+.find-pairs button.matched { background:#b3dfa6; border-color:#6eae79; }
+.find-pairs button .qualm { width:86%; height:auto; }
+.glow-board { padding:20px; width:min(100%,390px); grid-template-columns:repeat(3,1fr); border-radius:30px; background:radial-gradient(circle,#285b53,#163836); }
+.glow-board button { border-radius:50%; background:#1e4442; color:#86aea3; border-color:#82b79540; box-shadow:inset 0 4px 9px #0f2d30; }
+.glow-board button[aria-pressed=true] { background:radial-gradient(circle,#fff6bc,#f9c354); box-shadow:0 0 23px #ffdd755e; color:#906025; }
+.glow-board .suggest { outline:3px dashed #efffc4; outline-offset:3px; }
+.celebrate { display:flex; align-items:center; justify-content:center; gap:12px; padding:10px; font-size:21px; border-radius:20px; background:#fff0c4; }
+.celebrate .qualm { font-size:64px; }
+
+@keyframes arrive { from { opacity:.15; transform:translate3d(0,12px,0) scale(.989) } to { opacity:1; transform:none } }
+@keyframes surface { from { opacity:0; transform:perspective(650px) translateY(14px) rotateX(-9deg) } }
+@keyframes fireflies { 0%,100% { opacity:.45; transform:translateY(0) } 60% { opacity:1; transform:translateY(-15px) translateX(6px) } }
+@keyframes flutter { 35% { transform:scale(1.38) rotate(-13deg) } 70% { transform:scale(.93) rotate(6deg) } }
+@keyframes turn { from { transform:perspective(450px) rotateY(-82deg); opacity:.5 } }
+@media(prefers-reduced-motion:no-preference) {
+  .page-transition { animation:arrive .39s var(--ease); }
+  .home .pond::after { animation:fireflies 5s ease-in-out infinite; }
+  .shortcuts a,.meadow button,.find-pairs button,.glow-board button,.quiz-filter button,.snapshots img { transition:transform .32s var(--ease),color .25s,box-shadow .3s,background-color .27s; }
+  .shortcuts a,.home .activity,.badges>div,.celebrate { animation:surface .46s var(--ease) backwards; }
+  :is(.shortcuts,.activity-grid,.meadow)>:nth-child(2) { animation-delay:.055s; }
+  :is(.shortcuts,.activity-grid,.meadow)>:nth-child(3) { animation-delay:.11s; }
+  :is(.shortcuts,.activity-grid,.meadow)>:nth-child(4) { animation-delay:.165s; }
+  .find-pairs .turned,.find-pairs .matched .qualm { animation:turn .32s var(--ease); }
+  .celebrate .qualm,.glow-board [aria-pressed=true] svg { animation:flutter .44s var(--ease); }
+  .snapshots a:hover img { transform:scale(1.06); }
+}

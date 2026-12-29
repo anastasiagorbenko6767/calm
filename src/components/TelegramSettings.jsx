@@ -1,3 +1,4 @@
+import {failure} from "./Failure";
 import { useState,useEffect } from "react";
 import ProfileLabel from "./ProfileLabel";
 import { faPaperPlane } from "@fortawesome/free-solid-svg-icons";
@@ -18,7 +19,7 @@ export default function TelegramSettings({user}){
     setBusy(true);setError("");
     Promise.all([journalStatus(),telegramStatus()]).then(([a,b])=>{
       if(active){setLink(b.link);setConfigured(a.configured);}
-    }).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setBusy(false);});
+    }).catch(e=>{if(active)setError(failure(e));}).finally(()=>{if(active)setBusy(false);});
     return ()=>{active=false;};
   },[open]);
   async function submit(e){
@@ -29,13 +30,14 @@ export default function TelegramSettings({user}){
       else await connectTelegram(code.trim(),pin);
       setCode("");
       setLink((await telegramStatus()).link);
-    }catch(e){setError(e.message);}
+    }catch(e){setError(failure(e));}
     finally{setBusy(false);}
   }
   return <details onToggle={e=>setOpen(e.currentTarget.open)}>
     <ProfileLabel icon={faPaperPlane}>Связь с Telegram</ProfileLabel>
+    <a className="tg-bot-link" href="https://t.me/Kvalm_bot" target="_blank" rel="noopener noreferrer"><b>Квалм</b><span>@Kvalm_bot ↗</span></a>
     <form className="flow" onSubmit={submit}>
-      {link?<><strong>Подключено · {link.zone}</strong>
+      {link?<><strong>Подключено {link.zone}</strong>
         <p>В личном чате с ботом отправь /diary для настроения и заметки, /today для серии. Отключить связь можно и через /unlink.</p>
         <button className="soft" disabled={busy}>Отключить Telegram</button></>:configured?<>
         <p>Отправь /link в личный чат с ботом Квалма. Вставь свой код в течение 5 минут. PIN вводи только здесь.</p>

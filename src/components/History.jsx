@@ -1,3 +1,4 @@
+import {ask} from "../components/Confirm";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import quizzes from "../data/quizzes";
@@ -17,7 +18,8 @@ export default function History() {
       .catch(() => setError(true));
   }, []);
 
-  async function remove(id) {
+  async function remove(id){
+    if(!await ask("Удалить этот результат из истории?"))return;
     try {
       await deleteResult(id);
       setRows((prev) => prev.filter((r) => r.id !== id));
@@ -27,7 +29,7 @@ export default function History() {
   }
 
   async function removeAll() {
-    if (!window.confirm("Удалить всю историю результатов? Это нельзя отменить.")) return;
+    if (!await ask("Удалить всю историю результатов? Это нельзя отменить.")) return;
     try {
       await deleteAllResults();
       setRows([]);

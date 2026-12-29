@@ -169,3 +169,20 @@
   .home h1 { font-size: 28px; }
   .activity { min-height: 170px; }
 }
+.home .home-actions a{display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;text-align:center;line-height:1.25}
+.home .home-actions .feature-chat{box-shadow:0 5px 16px #10413226}
+.home .home-actions .home-secondary{color:#174a3a;background:#effadbbd;border:1px solid #fff9}
+.home .sky-night .home-actions .home-secondary{background:#154c50;color:#edffde;border-color:#cdfdaa60}
+.home .home-actions .home-secondary svg{color:inherit}
+@media(max-width:550px){
+  .home .home-actions{display:grid;grid-template-columns:1fr}
+  .home .home-actions a{gap:10px;font-size:16px;border-radius:18px}
+  .home .home-actions a svg{display:inline}
+  .home .home-actions .feature-chat{min-height:55px;font-size:18px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .home .home-actions a{animation:calmLift .45s .08s backwards}
+  .home .home-actions .home-secondary{animation-delay:.16s}
+  .home .feature-chat:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 35%,#fff3,transparent 65%);animation:glint 1.4s .6s backwards}
+}
+@keyframes glint{from{transform:translateX(-100%)}to{transform:translateX(100%)}}

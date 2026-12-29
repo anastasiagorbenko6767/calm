@@ -18,6 +18,9 @@ const formatDate = (iso) =>
   new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
 
 // step: -1 - вступление, 0..n-1 - вопросы, n - результат
+import {ShareTest} from "../components/TestTools";
+import {sound} from "../lib/sound";
+import {useBack} from "../components/Navigation";
 export default function Quiz() {
   const { slug } = useParams();
   const { user } = useAuth();
@@ -32,6 +35,7 @@ export default function Quiz() {
   const [last, setLast] = useState(null); // прошлый результат этого теста
   const savedRef = useRef(false);
 
+  useBack(()=>{if(step<0||step===total)return false;setStep(step-1);return true;});
   const total = quiz ? quiz.questions.length : 0;
 
   // Если перешли на другой тест, начинаем заново и подтягиваем прошлый результат
@@ -98,7 +102,7 @@ export default function Quiz() {
 
   if (step === -1) {
     body = (
-      <div className="quiz_about">
+      <div className="quiz_about"><ShareTest path={"/tests/"+slug} title={quiz.title}/>
         {quiz.about.map((text, i) => (
           <p key={i}>{text}</p>
         ))}
@@ -142,7 +146,7 @@ export default function Quiz() {
             <button
               key={o.label}
               className={answers[step] === o.value ? "quiz_option quiz_option_selected" : "quiz_option"}
-              onClick={() => pick(o.value)}
+              onClick={() => {sound(step===total-1?"win":"drop");pick(o.value);}}
             >
               {o.label}
             </button>
@@ -209,11 +213,12 @@ export default function Quiz() {
         <p className="quiz_note">{quiz.note}</p>
         <p className="quiz_saved" aria-live="polite">
           {saveState === "saving" && "Сохраняю результат…"}
-          {saveState === "saved" && <>Результат сохранён в вашем профиле. <Link to="/profile">Открыть профиль</Link></>}
+          {saveState === "saved" && <>Результат сохранён в вашем профиле. <Link to="/profile?section=scores">Открыть результаты</Link></>}
           {user === null && "Гостевой результат доступен до закрытия страницы."}
           {saveState === "error" && "Не удалось сохранить результат: сервер недоступен."}
         </p>
         <div className="quiz_actions">
+          <ShareTest path={"/tests/"+slug} title={quiz.title}/>
           <button className="quiz_btn" onClick={restart}>
             Пройти ещё раз
           </button>

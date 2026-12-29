@@ -49,10 +49,10 @@ async function request(method, path, body) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!res.ok) {
-    let message = `Ошибка ${res.status}`;
+    let message = "Ошибка "+res.status;
     try {
       const data = await res.json();
-      if (data.error) message = data.error;
+      if (typeof data.error==="string"&&/[а-яё]/i.test(data.error)&&res.status<500) message = data.error;
     } catch {
       /* ответ не JSON */
     }
@@ -77,6 +77,7 @@ export const connectTelegram = async (code,pin) => {
   try { await request("POST","/api/journal/telegram",{token,code,zone:timeZone()}); }
   finally { await journalLock(token).catch(()=>{}); }
 };
+export const books=(token,path,fields={})=>request("POST","/api/journal/books/"+path,{...fields,token});
 export const journalStatus = () => request("GET", "/api/journal/status");
 export const journalUnlock = (pin, setup) => request("POST", `/api/journal/${setup ? "setup" : "unlock"}`, { pin });
 export const journalResetPin = (pin, password) => request("POST", "/api/journal/reset-pin", { pin, password });
@@ -98,8 +99,9 @@ export function club(user, path, body, method = body === undefined ? "GET" : "PO
   const query = path.includes("?") ? "&" : "?";
   return request(method, "/api/club/" + path + query + "account=" + (user?.id ?? 0), body);
 }
-export const register = (email, password, name) => request("POST", "/api/auth/register", { email, password, name });
-export const login = (email, password) => request("POST", "/api/auth/login", { email, password });
+export const register = (email, password, name, saveFrom) => request("POST", "/api/auth/register", { email, password, name, saveFrom });
+export const login = (email, password, saveFrom) => request("POST", "/api/auth/login", { email, password, saveFrom });
+export const deviceAccounts=(action,user,id)=>request("POST","/api/auth/accounts/"+action,{from:user?.id??0,id});
 export const logout = () => request("POST", "/api/auth/logout");
 export const forgotPassword = (email) => request("POST", "/api/auth/forgot", { email });
 export const resetPassword = (token, password) => request("POST", "/api/auth/reset", { token, password });

@@ -1,3 +1,4 @@
+import {bookRoutes} from "./books.js";
 import { linkRoutes } from "./telegram-link.js";
 import { Router } from "express";
 import { createHash, randomBytes } from "node:crypto";
@@ -83,6 +84,11 @@ export function createJournal(db, requireAccount, hashPassword, checkPassword, i
     next();
   }
 
+  bookRoutes(router,db,requireUnlock);
+  router.post("/books/renew",requireUnlock,(req,res)=>{
+    db.prepare("UPDATE journal_unlocks SET expires_at=? WHERE token_hash=?").run(Date.now()+lifetime,hash(req.body.token));
+    res.json({ttl:lifetime});
+  });
   linkRoutes(router,db,requireUnlock);
   router.get("/status", (req, res) => res.json({ configured: !!getPin.get(req.account.id) }));
   router.post("/setup", async (req, res) => {

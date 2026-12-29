@@ -1,0 +1,121 @@
+/* The menu has one surface on phones, including the account links. */
+.header .nav-links .theme-quick{display:grid;place-items:center;min-height:40px;width:40px;height:40px;padding:0;border-radius:50%;font-size:19px;color:#e8f4cc;background:#ffffff1a;flex:none}
+.header .menu-home{display:flex;align-items:center;gap:6px}
+.header .menu-home a{flex:1}
+.header .menu-extra>.theme-quick{justify-self:end}
+@media(min-width:1181px){
+ .header .menu-home .theme-quick{display:none}
+ .header .nav-links .menu-extra{background:#163b33;grid-template-columns:1fr auto}
+ .header .menu-extra>.theme-quick{grid-column:2;grid-row:1}
+ .header .menu-extra>a:first-of-type{grid-column:1;grid-row:1}
+ .header .menu-extra>a:not(:first-of-type),.header .switch-user{grid-column:1/-1}
+}
+@media(max-width:1180px){
+ .header .nav-links .menu-extra{background:transparent}
+ .header .nav-links .menu-extra>.theme-quick{display:none}
+ .header .nav-links.is-open{grid-template-columns:minmax(0,1fr);gap:3px;box-shadow:0 12px 35px #06191559;border:1px solid #d6ffe41c}
+}
+@media(prefers-reduced-motion:no-preference){.theme-quick svg{animation:light-turn .32s ease-out}}
+@keyframes light-turn{from{transform:rotate(-60deg) scale(.65);opacity:.2}}
+/* Comments share the same reading layout in stories and posts. */
+.responses .comment-scroll{display:flex;flex-direction:column;gap:10px;padding:12px var(--gutter,14px) 15px}
+.responses .comment-scroll .thread-comment{flex:none;padding:12px 14px;border:0;border-radius:19px;background:#f6fbf1;color:#153e33;box-shadow:0 2px 6px #1035270b}
+.responses .comment-scroll .thread-comment.is-mine{background:#c9eac7}
+.responses .comment-scroll .thread-comment.is-reply{margin-left:clamp(10px,4vw,25px)}
+.responses .thread-comment .signature{padding:0;width:fit-content;max-width:100%}
+.responses .thread-comment blockquote{margin:8px 0;padding:5px 10px;background:#2c755c14;border-left:3px solid #539477;border-radius:4px 10px 10px 4px;color:inherit;font-size:13px}
+.responses .thread-comment small{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.responses .thread-comment .emoji-bar{margin:4px 0}
+.responses .thread-comment small button{padding:5px 8px;min-height:30px;font-size:13px}
+.responses .thread-comment p{margin:7px 0}
+.responses .thread-comment:focus-visible{outline:2px solid #61a582}
+
+.pond-game .glow-board.glow-large{padding:clamp(6px,2vw,12px);gap:clamp(4px,1vw,8px);border-radius:20px;max-width:100%}
+.pond-game .glow-large button[aria-pressed]{min-width:0;min-height:0;width:100%;font-size:clamp(13px,3.8vw,22px);border-width:1px;touch-action:manipulation}
+.pond-game .glow-large button[aria-pressed=true]{box-shadow:0 0 6px #ffdf7745}
+.pond-game .glow-large button[aria-pressed].suggest{outline:2px solid #fff;outline-offset:1px;box-shadow:0 0 0 3px #176d43}
+.pond-game .board-back{justify-self:start}
+@media(max-width:440px){
+ .pond-game:has(.glow-large){padding-inline:10px}
+ .pond-game:has(.glow-large)>:not(.glow-board){margin-inline:6px}
+}
+
+/* Avatar light effects are intentionally confined to the large portrait. */
+.glow-picker .aura-sample{display:grid;place-items:center;position:relative;width:24px;height:24px;border:3px solid #709c85;background:#234b42;border-radius:50%;margin:4px;--spread:-6px;--dot:2px}
+.glow-picker .aura-none:before{content:"";width:140%;height:2px;background:#d6efda;transform:rotate(-43deg)}
+.my-card :is(.portrait-cover,.look-preview)>.portrait{--spread:-8px;--dot:3px;isolation:isolate}
+:is(.my-card .portrait-cover,.my-card .look-preview,.glow-picker) :is(.portrait,.aura-sample):not(.aura-none):after{
+ content:"";pointer-events:none;position:absolute;inset:var(--spread);border-radius:50%;
+ filter:drop-shadow(0 0 3px var(--glow));z-index:0
+}
+.my-card .portrait>span{z-index:1}
+.aura-orbit:after{
+ background:radial-gradient(circle at 50% var(--dot),var(--glow) var(--dot),transparent calc(var(--dot) + 1px)),
+ radial-gradient(circle at 50% calc(100% - var(--dot)),var(--glow) var(--dot),transparent calc(var(--dot) + 1px))
+}
+.aura-ring:after{border:2px solid var(--glow);box-shadow:0 0 8px var(--glow),inset 0 0 6px var(--glow)}
+.aura-stars:after{
+ background:var(--glow);
+ mask:radial-gradient(circle at center,transparent 58%,#000 60%) intersect,repeating-conic-gradient(#000 0 3deg,transparent 4deg 22.5deg);
+ -webkit-mask:radial-gradient(circle,transparent 58%,#000 60%),repeating-conic-gradient(#000 0 3deg,transparent 4deg 22.5deg);
+ -webkit-mask-composite:source-in;mask-composite:intersect
+}
+.aura-petals:after{
+ background:radial-gradient(ellipse at center,var(--glow) 49%,transparent 55%) center top/19% 10% no-repeat,
+ radial-gradient(ellipse at center,var(--glow) 49%,transparent 55%) center bottom/19% 10% no-repeat,
+ radial-gradient(ellipse at center,var(--glow) 49%,transparent 55%) left center/10% 19% no-repeat,
+ radial-gradient(ellipse at center,var(--glow) 49%,transparent 55%) right center/10% 19% no-repeat;
+ border:1px dotted var(--glow)
+}
+.glow-colors{display:flex;justify-content:space-between;align-items:center;gap:3px;flex-wrap:wrap;padding:4px 0}
+.glow-colors button,.glow-colors .custom-glow{position:relative;display:grid;place-items:center;width:clamp(29px,8.5vw,39px);height:auto;aspect-ratio:1;min-height:0;border-radius:50%;border:2px solid transparent;padding:3px;background:var(--swatch) content-box;cursor:pointer}
+.glow-colors button[aria-pressed=true]{border-color:var(--pine)}
+.glow-colors .custom-glow{overflow:hidden;background:conic-gradient(#fe9090,#fcf8aa,#80efb9,#7acbff,#d5abfc,#fe9090);color:#152f2b;font:900 20px/1 var(--font-ui)}
+.glow-colors .custom-glow[aria-pressed=true]{background:var(--glow) content-box;color:transparent}
+.glow-colors .custom-glow[aria-pressed=true]:after{content:"+";display:grid;place-items:center;position:absolute;color:#154032;background:#edffefde;border-radius:50%;width:19px;height:19px;font-size:16px}
+.glow-colors .custom-glow:focus-visible{outline:2px solid var(--pine)}
+@keyframes halo-breathe{to{opacity:.64;scale:1.04}}
+@media(prefers-reduced-motion:no-preference){
+ .my-card :is(.portrait-cover,.look-preview) .portrait:not(.aura-none):after{animation:halo-orbit 12s linear infinite}
+ .my-card :is(.portrait-cover,.look-preview) .portrait.aura-ring:after{animation:halo-breathe 2.2s ease-in-out infinite alternate}
+ .my-card :is(.portrait-cover,.look-preview) .portrait.aura-stars:after{animation-duration:26s}
+}
+
+/* The wish is revealed only when opening an individual gift. */
+.guest-garden,.garden-dialog{--bloom:#eff7d8;--gift-ink:#183f34;--gift-muted:#476456}
+.guest-garden .send-flower,.guest-garden .garden-more{width:100%;margin-bottom:12px;min-height:40px}
+.guest-garden .garden-next{color:var(--gift-muted);font-size:13px;font-weight:650}
+.garden-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(88px,30%),1fr));gap:7px;margin-bottom:12px}
+.bloom-0{--bloom:#ffe2dd}
+.bloom-1{--bloom:#f8edc0}
+.bloom-2{--bloom:#d1ede9}
+.bloom-3{--bloom:#f4dfec}
+.bloom-4{--bloom:#e5e3fc}
+.bloom-5{--bloom:#d9f3cc}
+.guest-garden .garden-grid .gift-tile,.garden-dialog .gift-bloom{
+  border:none;display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;
+  background:radial-gradient(ellipse at 50% 24%,#ffffff82,transparent 58%),var(--bloom);
+  color:var(--gift-ink);padding:10px 5px 9px;border-radius:17px;font:700 13px/1.26 var(--font-ui);cursor:pointer
+}
+.gift-tile>span{font-size:33px;line-height:1.28;filter:drop-shadow(0 3px 4px #0e4b221a)}
+.gift-tile>b,.gift-tile>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;color:inherit}
+.gift-tile>small{font-size:11px;color:var(--gift-muted);font-weight:600}
+.garden-dialog .garden-compose,.garden-dialog .unwrapped{display:grid;gap:13px;padding:14px 17px calc(18px + env(safe-area-inset-bottom))}
+.garden-dialog .garden-compose .petals{margin:0;gap:6px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.garden-dialog .petals button{min-width:0;min-height:42px}
+.garden-dialog .garden-compose label{display:grid;gap:6px;font-size:15px;font-weight:800}
+.garden-compose textarea{display:block;width:100%;resize:vertical;max-height:35dvh;background:var(--light);color:var(--pine);padding:12px 14px;border:1px solid #47796159;border-radius:17px;font:500 16px/1.4 var(--font-ui)}
+.garden-compose small,.garden-dialog .unwrapped small{font-size:13px;line-height:1.4;color:var(--gift-muted)}
+.gift-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.garden-compose .wish-presets{min-width:0;overflow:auto;display:flex;gap:6px;padding:0 1px 5px;scrollbar-width:thin}
+.garden-compose .wish-presets .soft{font-size:13px;flex:none;min-height:36px;border-radius:17px;padding:7px 12px}
+.garden-dialog .unwrapped{justify-items:center;gap:5px;text-align:center;padding-top:24px}
+.garden-dialog .gift-bloom{width:98px;height:98px;border-radius:30px;cursor:default;font-size:57px;margin-bottom:6px}
+.garden-dialog .unwrapped a{display:block;max-width:100%;text-decoration:none;font-size:18px;font-weight:850;color:var(--pine);overflow-wrap:anywhere}
+.garden-dialog .unwrapped p{background:var(--light);color:var(--pine);border-radius:18px;line-height:1.5;font-size:17px;padding:16px;min-width:0;width:100%;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.garden-dialog .unwrapped button{justify-self:center;color:#8e4138;font-size:14px;background:none}
+.garden-wait{margin:12px 20px 20px;font-size:15px}
+@media(prefers-reduced-motion:no-preference){
+ .guest-garden[open] .gift-tile,.unwrapped .gift-bloom{animation:emerge .34s cubic-bezier(.15,.83,.3,1)}
+ .gift-tile:active>span{transform:translateY(-3px) rotate(9deg)}
+}

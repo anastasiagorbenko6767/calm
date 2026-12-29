@@ -1,0 +1,97 @@
+/* Shared motion and sticker controls for posts, stories and forum replies. */
+.responses.flow{display:flex;flex-direction:column;min-height:0;max-height:calc(92dvh - 60px - env(safe-area-inset-bottom))}
+.responses .comment-scroll{flex:1 1 auto;min-height:56px}
+.story-viewer .responses.flow{height:auto;max-height:calc(90dvh - 195px);min-height:min(44dvh,310px);border-radius:18px;background:var(--paper)}
+.story-viewer .responses .comment-scroll{padding:10px;min-height:45px}
+.responses>form{min-width:0;gap:6px;padding:10px;flex:none}
+.responses>form textarea{flex:1;min-width:0;min-height:45px;line-height:1.3;padding:10px 12px}
+.responses>form button.action{width:42px;min-height:42px}
+.responses>form button.sticker-switch,.forum-send .sticker-switch{
+  width:41px;height:41px;border-radius:50%;display:grid;place-items:center;flex:none;
+  padding:0;background:#82b68330;border:0;color:var(--pine);cursor:pointer
+}
+.sticker-switch .qualm{font-size:32px}
+button.sticker-switch[aria-expanded=true]{box-shadow:inset 0 0 0 2px #6cbb85}
+.responses .reply-target,.responses .reply-attachment,.responses .reply-picker{margin:4px 10px 8px}
+.responses button.reply-target,.reply-attachment{
+  display:flex;align-items:center;min-height:42px;gap:10px;font:750 14px var(--font-ui);
+  color:var(--pine);background:var(--light);border:0;border-radius:15px;padding:4px 12px
+}
+.reply-attachment{padding:3px 10px}
+.reply-attachment .qualm{font-size:39px}
+.reply-target span,.reply-attachment b{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reply-attachment button,.responses .reply-attachment button{
+  background:none;border:0;color:inherit;width:36px;height:36px;font-size:23px;cursor:pointer
+}
+.reply-picker{
+  flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(88px,32%),1fr));gap:6px;
+  max-height:clamp(110px,26dvh,212px);overflow-y:auto;overscroll-behavior:contain;
+  border-radius:17px;scrollbar-width:thin;padding:4px;contain:layout
+}
+.reply-picker button,.responses .reply-picker button{
+  appearance:none;font:750 11px/1.15 var(--font-ui);display:flex;flex-direction:column;
+  position:relative;align-items:center;justify-content:center;min-height:80px;
+  padding:4px 1px;gap:3px;background:var(--light);color:var(--pine);border:0;border-radius:16px;
+  cursor:pointer;overflow-wrap:normal
+}
+.reply-picker button span{max-width:100%;overflow-wrap:anywhere}
+.reply-picker button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #61b789}
+.reply-picker button .qualm{font-size:44px}
+@media(min-width:320px) and (max-width:350px){
+  .reply-picker{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .reply-picker button,.responses .reply-picker button{font-size:10px}
+}
+.reply-picker i,.reply-figure-art>i{position:absolute;font-style:normal;line-height:1;top:7px;right:9%;font-size:17px;filter:drop-shadow(0 1px 1px #132d2940)}
+.reply-figure,.thread-comment.hold .reply-figure{padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;display:grid;justify-items:center;gap:2px;width:fit-content;max-width:100%;margin:10px auto}
+.reply-figure-art{position:relative;transform-style:preserve-3d}
+.reply-figure-art .qualm{font-size:94px;filter:drop-shadow(0 4px 3px #0e2b2824)}
+.reply-figure-art>i{font-size:28px;right:-12px;top:0;transform:translateZ(14px) rotate(10deg)}
+.reply-figure>span:last-child{font-size:13px;font-weight:800;color:var(--pine)}
+.reply-picker .sticker-dice svg{font-size:31px;height:44px;color:#36785e}
+html[data-theme=night] .reply-picker .sticker-dice svg{color:#c6f4a8}
+.sticker-sparks{display:none}
+@media(max-height:520px){
+ .story-viewer .responses.flow{max-height:none;min-height:0}
+ .responses .comment-scroll{max-height:31dvh}
+ .responses .reply-picker{max-height:95px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .forum-list .forum-post,.responses .thread-comment,.forum-list .topic-line{
+   animation:unfold-reply .32s cubic-bezier(.15,.78,.28,1) backwards;transform-origin:50% 25%
+ }
+ @keyframes unfold-reply{
+   from{opacity:0;transform:perspective(620px) translate3d(0,10px,-10px) rotateX(-9deg)}
+   to{opacity:1;transform:perspective(620px) translate3d(0,0,0) rotateX(0)}
+ }
+ .reply-figure-art,.reply-attachment .qualm{animation:sticker-leap .62s cubic-bezier(.21,.72,.32,1) backwards;transform-origin:50% 90%}
+ @keyframes sticker-leap{
+   0%{opacity:0;transform:perspective(420px) translateY(8px) rotateY(-46deg) scale(.6)}
+   48%{opacity:1;transform:perspective(420px) translateY(-6px) rotateY(13deg) scale(1.05)}
+   82%{transform:perspective(420px) rotateY(-5deg) scale(.98)}
+ }
+ .reply-figure-art.replay{animation:sticker-turn .8s cubic-bezier(.27,.75,.38,1)}
+ .replay .sticker-sparks{display:block;position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}
+ .sticker-sparks i{
+   position:absolute;top:50%;left:50%;font:normal 17px/1 var(--font-ui);color:#e4a734;
+   animation:spark-out .74s .08s ease-out both;filter:drop-shadow(0 1px 2px #31430a33)
+ }
+ @keyframes sticker-turn{
+   0%{transform:perspective(400px) translateZ(0) rotateY(0deg)}
+   18%{transform:perspective(400px) translateY(3px) rotateY(-12deg) scale(.93)}
+   62%{transform:perspective(400px) translate3d(0,-8px,16px) rotateY(374deg)}
+   100%{transform:perspective(400px) translateZ(0) rotateY(360deg)}
+ }
+ @keyframes spark-out{
+   from{opacity:0;transform:translate(-50%,-50%) scale(.3)}
+   40%{opacity:1}
+   to{opacity:0;transform:translate(-50%,-50%) rotate(var(--angle)) translate3d(0,-76px,10px) rotate(calc(-1 * var(--angle)))}
+ }
+ .reply-picker,.reply-attachment{animation:unfold-reply .23s ease-out}
+ .reply-picker .qualm,.fold-thread svg,.sticker-switch .qualm,.forum .topic-line{transition:transform .24s ease}
+ .reply-picker button:active .qualm,.sticker-switch:active .qualm{transform:perspective(260px) rotateY(-25deg) scale(.87)}
+ .forum .topic-line:active{transform:perspective(550px) rotateX(3deg) scale(.98)}
+ @media(hover:hover){
+  .reply-picker button:hover .qualm{transform:perspective(240px) rotateY(15deg) translateY(-2px) scale(1.08)}
+  .forum .topic-line:hover{transform:perspective(650px) translateY(-2px) rotateX(3deg)}
+ }
+}

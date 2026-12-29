@@ -1,4 +1,4 @@
-export function inboxRoutes(router,db) {
+export function inboxRoutes(router,db,activity) {
   // Existing messages predate the notification counter.
   if(!db.pragma("table_info(club_messages)").some(c=>c.name==="seen")){
     db.transaction(()=>{
@@ -19,7 +19,7 @@ export function inboxRoutes(router,db) {
     (sender=p.id AND receiver=@me) OR (receiver=p.id AND sender=@me) ORDER BY id DESC LIMIT 1) END latest
     ${contacts} ORDER BY latest DESC,p.id DESC`);
   const preview=db.prepare("SELECT substr(body,1,80) body,created,sender FROM club_messages WHERE id=?");
-  router.get("/notifications",(req,res)=>res.json(totals.get({me:req.account.id})));
+  router.get("/notifications",(req,res)=>res.json({...totals.get({me:req.account.id}),activity:activity(req.account.id)}));
   router.get("/inbox",(req,res)=>{
     const rows=contactsQuery.all({me:req.account.id});
     res.json(rows.map(r=>({...r,last:r.latest?preview.get(r.latest):null})));

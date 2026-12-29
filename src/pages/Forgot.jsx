@@ -1,3 +1,4 @@
+import {failure} from "../components/Failure";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Shell from "../components/Shell";
@@ -15,7 +16,7 @@ export default function Forgot() {
       await forgotPassword(email);
       setSent(true);
     } catch (err) {
-      setError(err.message);
+      setError(failure(err));
     }
   }
 

@@ -1,22 +1,63 @@
-.forum { width:min(760px,calc(100% - 24px)); margin:auto; padding:calc(94px + env(safe-area-inset-top)) 0 64px; }
-.forum a { text-decoration:none; color:inherit; }
-.forum-nav { display:flex; justify-content:space-between; color:var(--cream); margin:0 10px 18px; font-weight:700; }
-.forum .forum-stream { padding:clamp(17px,4vw,32px); overflow:hidden; }
-.forum .stream-intro { margin:-32px -32px 16px; padding:32px 32px 20px; background:linear-gradient(125deg,#c8e8bc,#b2d8be); }
-.stream-intro h1 { margin:12px 0 6px; font-size:clamp(27px,5vw,39px); line-height:1.16; }
-.forum .forum-body { white-space:pre-wrap; margin:9px 0 4px; line-height:1.55; }
-.forum .forum-meta { margin:4px 0; color:#396354; font-size:14px; }
-.forum-stream h2 { font-size:18px; margin:22px 0 12px; }
-.forum-stream h3 { font-size:18px; line-height:1.28; }
-.forum .forum-editor summary { color:var(--cream); background:#175540; border-radius:20px; padding:12px 20px; width:fit-content; list-style:none; }
-.forum-editor summary::-webkit-details-marker { display:none; }
-.forum-editor[open] summary::after { content:"  ×"; }
-.forum .topic-line,.forum-post { padding:17px 0; display:block; border-top:1px solid #28553f32; scroll-margin-top:94px; }
-.forum .topic-line,.quoting { display:flex; align-items:center; gap:15px; justify-content:space-between; }
-.topic-line span { white-space:nowrap; border-radius:18px; background:#b9daaf; padding:5px 13px; }
-.topic-line .forum-meta { font-weight:500; margin-bottom:0; }
-.forum .topic-line:hover,.forum-post:target { background:#ebf9d991; }
-.forum-post.is-reply,.quoting { margin-left:var(--indent,0); border-left:3px solid #7bb197; padding-left:13px; }
-.forum .forum-reply,.forum .remove-post,.forum .reply-to { border:0; color:#146047; font:inherit; font-weight:750; font-size:14px; padding:9px 16px 9px 0; background:none; cursor:pointer; }
-.forum .remove-post,.forum [role=alert] { color:#923729; }
-.forum-stream .feedback { border-top:1px solid #28553f32; margin:14px 0 0; padding-top:6px; }
+.forum{
+  width:min(760px,calc(100% - 24px));margin:auto;padding:calc(94px + env(safe-area-inset-top)) 0 64px;
+  --reply-card:#f4faed;--reply-quote:#dfefdc;--reply-ink:#133f34;--reply-muted:#45665a;
+  --reply-accent:#146048;--reply-mark:#4c9a70;--reply-tag:#d8eed6;--reply-danger:#933d30
+}
+.forum a{text-decoration:none;color:inherit}
+.forum-nav{display:flex;justify-content:space-between;color:var(--cream);margin:0 10px 18px;font-weight:700}
+.forum .forum-stream{--inset:clamp(11px,3.8vw,26px);padding:var(--inset);overflow:hidden}
+.forum .stream-intro{
+  margin:calc(-1 * var(--inset)) calc(-1 * var(--inset)) 16px;
+  padding:20px calc(var(--inset) + 6px);background:linear-gradient(125deg,#c8e8bc,#b2d8be);
+  border-radius:0 0 24px 24px
+}
+.stream-intro h1{margin:0 0 10px;font-size:clamp(24px,5vw,36px);line-height:1.16}
+.forum .forum-body{white-space:pre-wrap;margin:8px 0 4px;line-height:1.5}
+.forum .forum-meta{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;font-size:15px;line-height:1.35}
+.forum .forum-meta strong{font-weight:850}
+.forum .forum-meta time{color:var(--reply-muted);font-size:12px;font-weight:550}
+.forum .stream-intro .forum-meta time{color:inherit}
+.forum-stream h2{font-size:18px;margin:22px 4px 12px}
+.forum .forum-stream h3{font-size:17px;line-height:1.28;margin-bottom:6px}
+.forum .forum-editor summary{color:#f3fff0;background:#175540;border-radius:22px;padding:11px 18px;width:fit-content;list-style:none;cursor:pointer}
+.forum-editor summary::-webkit-details-marker{display:none}
+.forum-editor[open] summary::after{content:"  ×"}
+.forum-editor form{padding:10px 1px 0}
+.forum .forum-send{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.forum-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:12px}
+.forum .topic-line,.forum-post{
+  display:block;position:relative;min-width:0;padding:11px clamp(12px,3vw,18px);border:0;
+  border-radius:20px;background:var(--reply-card);color:var(--reply-ink);scroll-margin-top:94px;
+  box-shadow:0 3px 8px #082b2210;overflow-wrap:anywhere;outline-offset:-2px
+}
+.forum-post.is-reply{margin-left:var(--indent)}
+.forum-post:focus,.forum-post:target{outline:2px solid var(--reply-mark)}
+.forum .topic-line,.forum .quoting{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.topic-line>div{min-width:0}
+.topic-line>span{display:flex;align-items:center;gap:6px;border-radius:16px;background:var(--reply-tag);color:var(--reply-accent);font-size:14px;padding:6px 11px}
+.forum .topic-line .forum-meta{margin-bottom:0;font-size:14px}
+.forum .reply-to{
+  display:grid;max-width:100%;grid-template-columns:minmax(0,1fr);gap:2px;
+  background:var(--reply-quote);color:var(--reply-ink);text-align:left;
+  margin-top:8px;border:0;border-left:3px solid var(--reply-mark);border-radius:6px 14px 14px 6px;
+  padding:7px 12px;font:550 13px/1.35 var(--font-ui);cursor:pointer;overflow-wrap:anywhere
+}
+.forum .reply-to b{color:var(--reply-accent)}
+.forum .reply-to span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.forum .quoting .reply-to{margin:0;min-width:0;flex:1}
+.forum-tools{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;margin:4px 0 -4px}
+.forum-tools:empty{display:none}
+.forum .forum-tools button,.forum .remove-post{
+  color:var(--reply-accent);border:0;min-height:36px;font:800 13px var(--font-ui);padding:5px 0;
+  background:none;cursor:pointer;display:flex;align-items:center;gap:5px
+}
+.forum .forum-tools .fold-thread{color:var(--reply-muted)}
+.fold-thread[aria-expanded=true] svg{transform:rotateX(180deg)}
+.forum .remove-post,.forum [role=alert],.forum .forum-tools .remove-post{color:var(--reply-danger)}
+.forum .forum-tools .remove-post{margin-left:auto;width:36px;justify-content:center;border-radius:50%}
+.forum .stream-intro .remove-post{margin:10px 0 0;border-radius:18px;background:var(--reply-card);padding:6px 13px}
+.forum-stream .feedback{margin:14px 0 0;padding-top:6px}
+@media(max-width:370px){
+  .forum .forum-tools{gap:0 7px}
+  .forum .forum-tools button{font-size:12px}
+}

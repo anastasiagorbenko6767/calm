@@ -1,16 +1,24 @@
+import {failure} from "../components/Failure";
+import {ask} from "../components/Confirm";
+import {useBack} from "../components/Navigation";
+import {FunHistory} from "../components/TestTools";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import {PresencePreference} from "./Messages";
+import Alerts from "../components/Alerts";
+import { ProfilePosts } from "./Feed";
 import TelegramSettings from "../components/TelegramSettings";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBookOpen,faCommentDots,faChartSimple,faUserGear,faLock,faShieldHalved,faFire,faQuoteLeft } from "@fortawesome/free-solid-svg-icons";
+import { faChartSimple,faUserGear,faLock,faShieldHalved,faFire,faQuoteLeft } from "@fortawesome/free-solid-svg-icons";
 import { PinSettings } from "../components/AppGate";
 import ProfileLabel from "../components/ProfileLabel";
-import { phraseForDay } from "../data/dailyPhrases";
+import Garden from "../components/Garden";
+import Appearance from "../components/Appearance";
 import ProfileCard from "../components/ProfileCard";
 import Shell from "../components/Shell";
 import History from "../components/History";
 import { useAuth } from "../auth";
-import { changePassword, deleteAccount, logout, resendVerification, updateProfile, dailyStats } from "../api";
+import { changePassword, deleteAccount, resendVerification, updateProfile, dailyStats } from "../api";
 import useLocalDay from "../hooks/useLocalDay";
 
 const plural = new Intl.PluralRules("ru");
@@ -22,6 +30,14 @@ const formatDate = (iso) => new Date(iso).toLocaleDateString("ru-RU", { day: "nu
 export default function Profile() {
   const { user, setUser } = useAuth();
   const navigate = useNavigate();
+  const location=useLocation();
+  const [section,setSection]=useState(location.search==="?section=scores"?"scores":"social");
+  useEffect(()=>{
+    const params=new URLSearchParams(location.search);
+    if(params.has("garden"))setSection("social");
+    else if(params.get("section")==="scores")setSection("scores");
+  },[location.key]);
+  useBack(()=>{if(section==="social")return false;setSection("social");return true;});
 
   const [name, setName] = useState(user?.name || "");
   const [nameMsg, setNameMsg] = useState("");
@@ -33,8 +49,6 @@ export default function Profile() {
 
   const [delPassword, setDelPassword] = useState("");
   const [delError, setDelError] = useState("");
-  const [logoutError, setLogoutError] = useState("");
-  const [loggingOut, setLoggingOut] = useState(false);
   const [activity, setActivity] = useState(null);
   const [activityError, setActivityError] = useState(false);
   const day = useLocalDay();
@@ -85,7 +99,7 @@ export default function Profile() {
       setUser(res.user);
       setNameMsg("Сохранено");
     } catch (err) {
-      setNameMsg(err.message);
+      setNameMsg(failure(err));
     }
   }
 
@@ -94,7 +108,7 @@ export default function Profile() {
       await resendVerification();
       setVerifyMsg("Письмо отправлено. Проверьте почту.");
     } catch (err) {
-      setVerifyMsg(err.message);
+      setVerifyMsg(failure(err));
     }
   }
 
@@ -106,57 +120,54 @@ export default function Profile() {
       setNext("");
       setPwMsg({ text: "Пароль изменён. На других устройствах потребуется войти заново.", error: false });
     } catch (err) {
-      setPwMsg({ text: err.message, error: true });
-    }
-  }
-
-  async function signOut() {
-    setLogoutError("");
-    setLoggingOut(true);
-    try {
-      await logout();
-      setUser(null);
-      navigate("/");
-    } catch (err) {
-      setLogoutError(`Не удалось выйти из аккаунта. ${err.message}`);
-    } finally {
-      setLoggingOut(false);
+      setPwMsg({ text: failure(err), error: true });
     }
   }
 
   async function removeAccount(e) {
     e.preventDefault();
-    if (!window.confirm("Удалить аккаунт, дневник, результаты, созданные тесты, карточку знакомств и переписки навсегда? Это нельзя отменить.")) return;
+    if (!await ask("Удалить аккаунт, дневник, публикации, комментарии, результаты, созданные тесты, карточку знакомств и переписки навсегда? Это нельзя отменить.")) return;
     try {
       await deleteAccount(delPassword);
       setUser(null);
       navigate("/");
     } catch (err) {
-      setDelError(err.message);
+      setDelError(failure(err));
     }
   }
 
   return (
     <Shell title="профиль" heading="Мой профиль">
       <div className="account-stack">
+      <nav className="segments profile-nav">{["Профиль","Результаты","Настройки"].map((label,i)=>{
+        const id=["social","scores","settings"][i];
+        return <button key={id} aria-pressed={section===id} onClick={()=>setSection(id)}>{label}</button>;
+      })}</nav>
+      {section==="social"&&<>
       <ProfileCard user={user}>
         <div className="profile-daily">
           <div className="profile-numbers">
-            <span><FontAwesomeIcon icon={faFire}/><b>{activity?.streak??"—"}</b> <small>{dayCount(activity?.streak)} подряд</small></span>
-            <span><FontAwesomeIcon icon={faQuoteLeft}/><b>{activity?.phrases??"—"}</b> <small>{phraseCount(activity?.phrases)} в коллекции</small></span>
+            <span><FontAwesomeIcon icon={faFire}/><b>{activity?.streak??"…"}</b> <small>{dayCount(activity?.streak)} подряд</small></span>
+            <span><FontAwesomeIcon icon={faQuoteLeft}/><b>{activity?.phrases??"…"}</b> <small>{phraseCount(activity?.phrases)} в коллекции</small></span>
           </div>
-          <blockquote><small>Фраза дня</small>«{phraseForDay(day)}»</blockquote>
+
           {activityError&&<p>Не удалось загрузить активность.</p>}
         </div>
       </ProfileCard>
-      <div className="quick-profile">
-        <Link to="/messages"><FontAwesomeIcon icon={faCommentDots}/>Сообщения</Link>
-        <Link to="/journal"><FontAwesomeIcon icon={faBookOpen}/>Дневник</Link>
-      </div>
-      <details><ProfileLabel icon={faChartSimple}>Результаты тестов</ProfileLabel><History/></details>
+      <ProfilePosts user={user}/>
+      <Garden host={user.id} user={user}/>
+      </>}
+      {section==="scores"&&<>
+        <details open><ProfileLabel icon={faChartSimple}>Психологические тесты</ProfileLabel><History/></details>
+        <FunHistory user={user}/>
+      </>}
+      {section==="settings"&&<>
+      <Appearance/>
+      <Alerts user={user}/>
+      <PresencePreference user={user}/>
       <TelegramSettings user={user}/>
       <details><ProfileLabel icon={faLock}>PIN для входа в Calm</ProfileLabel><PinSettings/></details>
-      <details className="account-info"><ProfileLabel icon={faUserGear}>Аккаунт и выход</ProfileLabel>
+      <details className="account-info"><ProfileLabel icon={faUserGear}>Данные аккаунта</ProfileLabel>
       <div className="quiz profile_card">
         <p className="profile_name">{user.name || "Без имени"}</p>
         <p className="profile_meta">{user.email}</p>
@@ -172,12 +183,6 @@ export default function Profile() {
             {verifyMsg && <p className="profile_meta">{verifyMsg}</p>}
           </>
         )}
-        <div className="quiz_actions">
-          <button className="quiz_btn" onClick={signOut} disabled={loggingOut}>
-            Выйти
-          </button>
-          {logoutError && <p role="alert">{logoutError}</p>}
-        </div>
       </div>
 
       </details>
@@ -232,6 +237,7 @@ export default function Profile() {
         </form>
       </div>
       </details>
+      </>}
       </div>
     </Shell>
   );

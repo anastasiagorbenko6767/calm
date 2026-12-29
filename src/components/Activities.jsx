@@ -30,7 +30,7 @@ const activities = [
     </g>
   },
   {
-    title: "Психология", text: "Статьи и материалы", to: "/psychology/features", color: "#ffdfd3",
+    title: "Закладки", text: "Сохранённые записи", to: "/feed/saved", color: "#ffdfd3",
     art: <g transform="rotate(-9 56 60)">
       <path d="M8 28H104V93Q81 85 56 98Q31 85 8 93Z" fill="#cd715f" />
       <path d="M14 19Q35 16 56 29V90Q35 76 14 80Z" fill="#fffaf1" />

@@ -1,3 +1,10 @@
+import {failure} from "../components/Failure";
+import {displayPhrase} from "../data/dailyPhrases";
+import {ask} from "../components/Confirm";
+import Notebook from "../components/Notebook";
+import {useBack} from "../components/Navigation";
+import {useLocation} from "react-router-dom";
+import {books} from "../api";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { journalStatus, journalUnlock, journalResetPin, journalLock, journalEntries, journalPhrases, journalSave, journalDelete } from "../api";
@@ -15,13 +22,13 @@ const dateLabel = (day) => new Date(day + "T12:00:00").toLocaleDateString("ru-RU
 
 export default function Journal() {
   const { user } = useAuth();
-  useTitle("Дневник настроения");
+  useTitle("Личный дневник");
   return (
     <main className="journal">
       {user ? <PrivateJournal key={user.id} user={user} /> : (
         <section className="journal-card journal-gate">
           <MoodFace mood={moodById.calm} className="journal-gate-face" />
-          <h1>Дневник настроения</h1>
+          <h1>Личный дневник</h1>
           {user === undefined ? <p>Загружаем профиль…</p> : <><p>Войди в профиль, чтобы вести свой личный дневник.</p><Link className="journal-primary" to="/login">Войти в профиль</Link></>}
         </section>
       )}
@@ -39,6 +46,11 @@ function PrivateJournal({ user }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const accessRef = useRef(null);
+  const flush=useRef(null);
+  function closeSession(token){
+    const pending=flush.current?.();
+    Promise.resolve(pending).catch(()=>{}).then(()=>journalLock(token)).catch(()=>{});
+  }
   const formVersion = useRef(0);
 
   function lock(message = "") {
@@ -52,28 +64,52 @@ function PrivateJournal({ user }) {
     setResetting(false);
     setBusy(false);
     setError(message);
-    if (current) journalLock(current.token).catch(() => {});
+    if (current) closeSession(current.token);
   }
 
   useEffect(() => {
     let active = true;
     journalStatus().then((result) => { if (active) setConfigured(result.configured); })
-      .catch((err) => { if (active) setError(err.message); });
-    const onVisibility = () => { if (document.hidden) lock(); };
+      .catch((err) => { if (active) setError(failure(err)); });
+    let away=0,timer;
+    const onVisibility=()=>{
+      if(document.hidden){
+        away=Date.now();
+        if(localStorage.getItem("calm:grace")==="yes"||window.calmPicking>away)timer=setTimeout(()=>lock(),60000);
+        else lock();
+      }else{
+        clearTimeout(timer);
+        if(away&&Date.now()-away>=60000)lock();
+        away=0;
+      }
+    };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      active = false;
+      active = false;clearTimeout(timer);
       formVersion.current++;
       document.removeEventListener("visibilitychange", onVisibility);
-      if (accessRef.current) journalLock(accessRef.current.token).catch(() => {});
+      if (accessRef.current) closeSession(accessRef.current.token);
       accessRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     if (!access) return;
-    const timer = setTimeout(() => lock("Дневник автоматически заблокирован."), Math.max(0, access.expiresAt - Date.now()));
-    return () => clearTimeout(timer);
+    let timer,last=0;
+    function renew(){
+      const now=Date.now();
+      if(now-last<45000||document.hidden)return;
+      last=now;
+      const token=access.token;
+      books(token,"renew").then(r=>{
+        if(accessRef.current?.token!==token)return;
+        clearTimeout(timer);
+        timer=setTimeout(()=>lock("Дневник заблокирован после перерыва."),r.ttl-1500);
+      }).catch(e=>{if(accessRef.current?.token===token&&e.status===403)lock();});
+    }
+    timer=setTimeout(()=>lock("Дневник заблокирован после перерыва."),Math.max(0,access.expiresAt-Date.now()));
+    for(const ev of ["pointerdown","input","keydown","scroll"])window.addEventListener(ev,renew,true);
+    return ()=>{clearTimeout(timer);for(const ev of ["pointerdown","input","keydown","scroll"])window.removeEventListener(ev,renew,true);};
   }, [access]);
 
   async function unlock(event) {
@@ -97,13 +133,13 @@ function PrivateJournal({ user }) {
       setPassword("");
       setResetting(false);
     } catch (err) {
-      if (version === formVersion.current) setError(err.message);
+      if (version === formVersion.current) setError(failure(err));
     } finally {
       if (version === formVersion.current) setBusy(false);
     }
   }
 
-  if (access) return <JournalContent user={user} token={access.token} onLock={lock} />;
+  if (access) return <Diary flush={flush} user={user} token={access.token} onLock={lock} />;
 
   return (
     <section className="journal-card journal-gate">
@@ -115,17 +151,17 @@ function PrivateJournal({ user }) {
           <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </label>}
         <label>{configured && !resetting ? "PIN-код" : "Новый PIN"}
-          <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} pattern="[0-9]{4}" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} required placeholder="••••" />
+          <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} pattern="[0-9]{4}" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} required placeholder="4 цифры" />
         </label>
         {(!configured || resetting) && <label>Повтори PIN
-          <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} pattern="[0-9]{4}" value={confirmPin} onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))} required placeholder="••••" />
+          <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} pattern="[0-9]{4}" value={confirmPin} onChange={(e) => setConfirmPin(e.target.value.replace(/\D/g, "").slice(0, 4))} required placeholder="4 цифры" />
         </label>}
         <button className="journal-primary" disabled={busy || pin.length !== 4 || ((!configured || resetting) && confirmPin.length !== 4) || (resetting && !password)}>{busy ? "Подожди…" : resetting ? "Изменить PIN" : configured ? "Открыть дневник" : "Создать дневник"}</button>
       </form>}
       {configured && <button className="journal-secondary" type="button" disabled={busy} onClick={() => { setResetting(!resetting); setPin(""); setConfirmPin(""); setPassword(""); setError(""); }}>{resetting ? "Назад" : "Забыли PIN?"}</button>}
       {configured === null && !error && <p>Загрузка…</p>}
       {error && <p role="alert" className="journal-error">{error}</p>}
-      <small>Дневник блокируется при закрытии страницы, сворачивании приложения и через 10 минут.</small>
+      <small>Дневник закрывается через 10 минут бездействия. Быстрый возврат после сворачивания можно включить в профиле.</small>
     </section>
   );
 }
@@ -169,7 +205,7 @@ function Calendar({ month, entries, phrases, selectedDay, today, onMonth, onDay,
           aria-label={dateLabel(day) + (mood ? ", " + mood.label : ", нет записи") + (phraseDays.has(day) ? ", фраза дня" : "")} aria-pressed={selectedDay === day}
           className={"journal-day" + (selectedDay === day ? " selected" : "") + (day === today ? " today" : "")}
           style={{ "--day-tint": mood?.tint || "transparent" }} onClick={() => onDay(day)}>
-          <span>{i + 1}</span>{mood ? <MoodFace mood={mood} className="journal-day-face" /> : <span className="journal-day-emoji" aria-hidden="true">·</span>}
+          <span>{i + 1}</span>{mood ? <MoodFace mood={mood} className="journal-day-face" /> : <span className="journal-day-emoji" aria-hidden="true"></span>}
           {entry?.note && <span className="journal-note-dot" aria-hidden="true" />}
           {phraseDays.has(day) && <span className="journal-phrase-dot" aria-hidden="true">✦</span>}
         </button>;
@@ -196,7 +232,7 @@ function MoodStats({ entries, month }) {
   const common = counts.filter((mood) => mood.count === max && max > 0);
   return <section className="journal-card journal-stats">
     <h2>Настроение за месяц</h2>
-    <p>{monthTitle(month)} · {total} отмеченных дней</p>
+    <p>{monthTitle(month)} {total} отмеченных дней</p>
     <div className="journal-numbers">
       <div><b>{total}</b><span>Дней с отметкой</span></div>
       <div><b>{noteCount}</b><span>Дней с заметкой</span></div>
@@ -218,7 +254,28 @@ function MoodStats({ entries, month }) {
   </section>;
 }
 
-function JournalContent({ user, token, onLock }) {
+function Diary({user,token,onLock,flush}){
+  const {search}=useLocation();
+  const [book,set]=useState(search==="?book=1");
+  const guard=useRef(null);
+  useEffect(()=>{if(search==="?book=1")set(true);},[search]);
+  async function switchTo(value){
+    if(!guard.current||await guard.current())set(value);
+  }
+  return <>
+    <div className="journal-heading">
+      <div><h1>Личный дневник</h1></div>
+      <button className="journal-lock" onClick={async()=>{if(!guard.current||await guard.current())onLock();}}>🔒 Закрыть</button>
+    </div>
+    <div className="segments book-tabs">
+      <button aria-pressed={!book} onClick={()=>switchTo(false)}>Трекер настроения</button>
+      <button aria-pressed={book} onClick={()=>switchTo(true)}>Записи</button>
+    </div>
+    {book?<Notebook flush={flush} token={token} guard={guard}/>:<JournalContent user={user} token={token} onLock={onLock} guard={guard}/>}
+  </>;
+}
+
+function JournalContent({ user, token, onLock, guard }) {
   const today = useLocalDay();
   const [month, setMonth] = useState(today.slice(0, 7));
   const [entries, setEntries] = useState([]);
@@ -236,8 +293,8 @@ function JournalContent({ user, token, onLock }) {
   const loadedMonth = useRef(null);
 
   function handleError(err) {
-    if (err.status === 403 || err.status === 401) onLock(err.message);
-    else {setError(err.message);window.scrollTo(0,0);}
+    if (err.status === 403 || err.status === 401) onLock(failure(err));
+    else {setError(failure(err));window.scrollTo(0,0);}
   }
   useEffect(() => {
     let active = true;
@@ -293,7 +350,7 @@ function JournalContent({ user, token, onLock }) {
   }
 
   async function removeEntry() {
-    if (!window.confirm("Удалить запись за этот день?")) return;
+    if (!await ask("Удалить запись за этот день?")) return;
     setBusy(true);
     try {
       await journalDelete(token, selectedDay, existing);
@@ -309,19 +366,21 @@ function JournalContent({ user, token, onLock }) {
   const existing = entries.find((entry) => entry.day === selectedDay);
   const selectedPhrase = phrases.find((entry) => entry.day === selectedDay);
   const dirty = mood !== (existing?.mood || "") || note !== (existing?.note || "");
-  const canNavigate = () => !dirty || window.confirm("Есть несохранённые изменения. Продолжить?");
+  const canNavigate = async () => !dirty || await ask("Закрыть запись без сохранения изменений?","Не сохранять");
+  useEffect(()=>{guard.current=window.calmSaveNote=canNavigate;return ()=>{guard.current=null;if(window.calmSaveNote===canNavigate)delete window.calmSaveNote;};});
+  useBack(()=>{
+    if(editing||dirty){canNavigate().then(ok=>{if(ok)selectDay(selectedDay);});return true;}
+    if(tab!=="calendar"){setTab("calendar");return true;}
+    return false;
+  });
   return (
     <>
-      <div className="journal-heading">
-        <div><p>Личный дневник</p><h1>Твоё настроение</h1></div>
-        <button type="button" className="journal-lock" onClick={() => onLock()} aria-label="Заблокировать дневник">🔒 Закрыть</button>
-      </div>
       {error && <p className="journal-card journal-error" role="alert">{error}</p>}
       {loading ? <section className="journal-card"><p>{error ? "Не удалось загрузить дневник." : "Загружаем дневник…"}</p>{error && <button className="journal-primary" onClick={() => onLock()}>Ввести PIN снова</button>}</section> : welcome ? (
         <section className="journal-card journal-welcome journal-conversation" key="welcome">
           <div className="journal-chat-header">
             <MoodFace mood={moodById.calm} className="journal-chat-avatar" />
-            <div><h2>Квалм</h2><small>Дневник настроения</small></div>
+            <div><h2>Квалм</h2><small>Личный дневник</small></div>
           </div>
           <div className="journal-chat-body">
             <span className="journal-chat-date">{dateLabel(today)}</span>
@@ -341,11 +400,11 @@ function JournalContent({ user, token, onLock }) {
           </div>
           {tab === "calendar" ? <>
             <Calendar month={month} entries={entries} phrases={phrases} selectedDay={selectedDay} today={today} busy={busy}
-              onMonth={(value) => { if (canNavigate()) setMonth(value); }}
-              onDay={(day) => { if (day !== selectedDay && canNavigate()) selectDay(day); }} />
+              onMonth={async (value) => { if (await canNavigate()) setMonth(value); }}
+              onDay={async (day) => { if (day !== selectedDay && await canNavigate()) selectDay(day); }} />
             <section className="journal-card journal-editor" key={selectedDay}>
               <div className="journal-editor-heading"><MoodFace key={mood} mood={moodById[mood] || moodById.calm} /><div><h2>{selectedDay === today ? "Сегодня" : dateLabel(selectedDay)}</h2><small>{moodById[mood]?.label || "Дневник"}</small></div></div>
-              {selectedPhrase && <blockquote className="journal-daily-quote"><small>✦ Фраза Квалма</small><p>«{selectedPhrase.phrase}»</p></blockquote>}
+              {selectedPhrase && <blockquote className="journal-daily-quote"><small>✦ Фраза Квалма</small><p>«{displayPhrase(selectedPhrase.phrase)}»</p></blockquote>}
               {!editing ? <div className="flow step">
                 {existing ? <>
                   {existing.note ? <Preview note={existing.note}/> : <p>Настроение сохранено. Можно добавить заметку.</p>}
@@ -359,7 +418,7 @@ function JournalContent({ user, token, onLock }) {
               <NoteEditor key={existing ? "saved" : "draft"} note={note} disabled={busy} onChange={value=>{setNote(value);setNotice("");}}/>
               <div className="journal-actions">
                 <button className="journal-primary" disabled={busy || !mood} onClick={() => saveEntry()}>Сохранить</button>
-                <button className="journal-secondary" disabled={busy} onClick={()=>{if(canNavigate())selectDay(selectedDay);}}>Отмена</button>
+                <button className="journal-secondary" disabled={busy} onClick={async()=>{if(await canNavigate())selectDay(selectedDay);}}>Отмена</button>
                 {existing && <button className="journal-secondary" disabled={busy} onClick={removeEntry}>Удалить запись</button>}
               </div>
               </>}

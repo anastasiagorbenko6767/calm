@@ -1,3 +1,5 @@
+import {failure} from "../components/Failure";
+import Accounts from "../components/Accounts";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { PinSettings } from "../components/AppGate";
@@ -19,25 +21,29 @@ export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/profile" replace />;
+  const adding=params.get("add")==="1";
+  const [accounts,showAccounts]=useState(false);
+  if (user&&!adding) return <Navigate to="/profile" replace />;
 
   async function submit(e) {
     e.preventDefault();
     setError("");
     setBusy(true);
     try {
-      const res = mode === "login" ? await login(email, password) : await register(email, password, name);
+      const from=adding?user?.id:undefined;
+      const res = mode === "login" ? await login(email, password,from) : await register(email, password, name,from);
       setUser(res.user);
-      navigate("/profile");
+      navigate("/profile",{replace:true});
     } catch (err) {
-      setError(err.message);
+      setError(failure(err));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Shell title={mode === "login" ? "вход" : "регистрация"} heading="Профиль">
+    <Shell title={mode === "login" ? "вход" : "регистрация"} heading={adding?"Добавить аккаунт":"Профиль"}>
+      {adding&&user&&<p className="account-hint">Текущий аккаунт останется на устройстве. После входа любой, кто откроет Calm, сможет переключаться между аккаунтами без пароля. В настройках можно включить PIN для приложения.</p>}
       <div className="quiz">
         <div className="tabs" role="tablist">
           <button
@@ -61,8 +67,8 @@ export default function Login() {
         <form className="form" onSubmit={submit}>
           {mode === "register" && (
             <>
-              <label htmlFor="name">Имя (необязательно)</label>
-              <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="given-name" />
+              <label htmlFor="name">Имя</label>
+              <input required pattern=".*\S.*" id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoComplete="given-name" />
             </>
           )}
           <label htmlFor="email">Почта</label>
@@ -110,7 +116,7 @@ export default function Login() {
           )}
 
           <div className="quiz_actions">
-            <button className="quiz_btn" type="submit" disabled={busy}>
+            <button className="quiz_btn" type="submit" disabled={busy||user===undefined}>
               {mode === "login" ? "Войти" : "Создать профиль"}
             </button>
           </div>
@@ -126,6 +132,8 @@ export default function Login() {
           )}
         </form>
       </div>
+      {!user&&!adding&&<button className="account-reopen" type="button" onClick={()=>showAccounts(true)}>Аккаунты на устройстве</button>}
+      {accounts&&<Accounts onClose={()=>showAccounts(false)}/>}
       <details className="sheet guest-pin"><ProfileLabel icon={faLock}>PIN для входа в Calm</ProfileLabel><PinSettings/></details>
     </Shell>
   );

@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Qualm from "./Qualm";
+import {sound} from "../lib/sound";
 import {faces} from "../data/club";
 
-const obstacles = "header, #root :is(button,a,summary,input,textarea,select,label,[data-keep-clear],[role=button],.portrait,.note-preview,.stats-strip,h1,h2,h3,h4,p,small,.quiz-art,.journal-editor-heading,.journal-chat-bubble,.forum-body,.chips,.test-cover)";
+const obstacles = "header, #root :is(button,a,summary,input,textarea,select,label,[data-keep-clear],[role=button],.portrait,.note-preview,.paper,.member-card,.book-toolbar,.stats-strip,h1,h2,h3,h4,p,small,.quiz-art,.journal-editor-heading,.journal-chat-bubble,.forum-body,.chips,.test-cover)";
 const clamp = (n,low,high) => Math.max(low,Math.min(n,high));
 function bounds(r) {
   const edge=r+3;
@@ -34,7 +35,7 @@ export default function Companion(){
   useLayoutEffect(()=>{
     const pet=ref.current;
     const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-    let timer,flight,point,drag,frame;
+    let timer,flight,point,drag,frame,settle;
     function schedule(){
       clearTimeout(timer);
       if(!reduce.matches && !document.hidden && !drag && !pet.matches(":focus-visible")){
@@ -50,9 +51,10 @@ export default function Companion(){
       if(drag)return;
       const r=pet.offsetWidth/2;
       const next=landing(target,r);
+      if(next&&point&&!pet.classList.contains("no-space")&&Math.hypot(next.x-point.x,next.y-point.y)<2&&!drag&&flight?.playState==="running")return;
       const old=pet.getBoundingClientRect();
       const dest=next||{x:innerWidth-r-4,y:bounds(r).top};
-      const shouldJump=point && animate && !reduce.matches && pet.animate;
+      const shouldJump=point && Math.hypot(old.left+r-dest.x,old.top+r-dest.y)>4 && animate && !reduce.matches && pet.animate;
       flight?.cancel();
       pet.style.pointerEvents=next?"auto":"none";
       pet.classList.toggle("no-space",!next);
@@ -64,13 +66,14 @@ export default function Companion(){
           {transform:"translate("+old.left+"px,"+old.top+"px)"},
           {transform:"translate("+(x+old.left)/2+"px,"+((y+old.top)/2-arc)+"px) rotate(8deg)"},
           {transform:pet.style.transform}
-        ],{duration:540,easing:"ease-in-out"});
+        ],{duration:Math.min(1150,480+Math.hypot(old.left-x,old.top-y)*.68),easing:"cubic-bezier(.25,.68,.31,1)"});
       }
       schedule();
     }
     function reflow(){
       cancelAnimationFrame(frame);
-      frame=requestAnimationFrame(()=>move(point||{x:innerWidth*.85,y:innerHeight*.54},false));
+      clearTimeout(settle);
+      settle=setTimeout(()=>{frame=requestAnimationFrame(()=>move(point||{x:innerWidth*.85,y:innerHeight*.54},true));},145);
     }
     function down(e){
       if(!e.isPrimary || e.button!==0)return;
@@ -81,6 +84,7 @@ export default function Companion(){
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:point};
       pet.setPointerCapture(e.pointerId);
       pet.classList.add("held");
+      sound("frog");
       change(i=>(i+1)%faces.length);
     }
     function pointer(e){
@@ -102,22 +106,22 @@ export default function Companion(){
       }
     }
     const observer=new ResizeObserver(reflow);
-    const page=document.querySelector(".page-transition");
+    const page=document.querySelector("#root");
     observer.observe(page);
     const changes=new MutationObserver(reflow);
-    changes.observe(page,{childList:true,subtree:true});
+    changes.observe(document.querySelector("#root"),{childList:true,subtree:true});
     move({x:innerWidth*.85,y:innerHeight*.54});
-    const listeners=[[window,"scroll",reflow],[window,"resize",reflow],[page,"animationend",reflow],[document,"visibilitychange",reflow],
+    const listeners=[[window,"scroll",reflow],[window,"resize",reflow],[document,"visibilitychange",reflow],
       [document,"click",call],[reduce,"change",reflow],[pet,"pointerdown",down],[pet,"pointermove",pointer],
       [pet,"pointerup",end],[pet,"pointercancel",end],[pet,"lostpointercapture",end],[pet,"focus",schedule],[pet,"blur",schedule]];
     listeners.forEach(([target,name,fn])=>target.addEventListener(name,fn));
     return ()=>{
       listeners.forEach(([target,name,fn])=>target.removeEventListener(name,fn));
-      changes.disconnect();observer.disconnect();cancelAnimationFrame(frame);clearTimeout(timer);flight?.cancel();
+      clearTimeout(settle);changes.disconnect();observer.disconnect();cancelAnimationFrame(frame);clearTimeout(timer);flight?.cancel();
     };
   },[]);
   return createPortal(<button type="button" ref={ref} className="companion"
-    onClick={e=>{if(e.detail===0)change(i=>(i+1)%faces.length);}} aria-label="Сменить настроение Мини-Квалма">
+    onClick={e=>{if(e.detail===0){sound("frog");change(i=>(i+1)%faces.length);}}} aria-label="Сменить настроение Мини-Квалма">
     <Qualm face={faces[mood]} flower/>
   </button>,document.body);
 }

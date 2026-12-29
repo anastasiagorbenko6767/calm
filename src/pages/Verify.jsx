@@ -1,3 +1,4 @@
+import {failure} from "../components/Failure";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Shell from "../components/Shell";
@@ -21,7 +22,7 @@ export default function Verify() {
         return fetchMe().then((r) => setUser(r.user));
       })
       .catch((err) => {
-        setMessage(err.message);
+        setMessage(failure(err));
         setState("error");
       });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
